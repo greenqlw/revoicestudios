@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RE:Voice Studio — студия дубляжа</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--bg:#0b1a1e;--panel:#12272d;--ink:#e6efef;--muted:#92a9ae;--line:#24424a;--rec:#ff5a4a;--on-rec:#1a0503;color-scheme:dark}
+header.top{flex-wrap:wrap}
+nav.main{display:flex;gap:6px 18px;flex-wrap:wrap}
+nav.main a{text-decoration:none;color:var(--muted);font-weight:500}nav.main a:hover,nav.main a[aria-current]{color:var(--ink)}
+.search{display:flex;gap:8px}.search input{width:200px;padding:8px 12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;margin-top:8px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.search input{width:140px}}
+h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
+.item{display:grid;grid-template-columns:150px 1fr;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+@media(max-width:560px){.item{grid-template-columns:110px 1fr;gap:12px}}
+.pic{position:relative;display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--line)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{width:100%;height:100%;display:flex;align-items:flex-end;padding:10px;font:700 16px/1.1 var(--head);color:#fff;word-break:break-word}
+.tag{position:absolute;top:8px;left:8px;background:var(--rec);color:var(--on-rec);font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px}
+.body h3{margin:0 0 8px;font:700 18px/1.25 var(--head)}.body h3 a{color:inherit;text-decoration:none}.body h3 a:hover{color:var(--rec)}
+.body p{margin:0 0 6px;font-size:14px;color:var(--muted)}.body p b{color:var(--ink);font-weight:600}
+.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.act{display:flex;align-items:center;gap:12px;margin-top:10px}.btn{text-decoration:none;display:inline-block}
+.score{border:1.5px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:600}
+.pager{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0}.pager a{padding:6px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)}.pager a[aria-current]{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.box h4{margin:0 0 10px;font:600 16px var(--body)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags a{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);text-decoration:none}.tags a:hover{color:var(--ink);border-color:var(--ink)}
+.mini{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;text-decoration:none;color:inherit;margin-bottom:8px;font-size:14px}.mini span{aspect-ratio:2/3;border-radius:6px;overflow:hidden;display:block;background:var(--line)}.mini img{width:100%;height:100%;object-fit:cover}
+.none{border:1.5px dashed var(--line);border-radius:12px;padding:32px;color:var(--muted);text-align:center}
+.back{display:inline-block;color:var(--muted);text-decoration:none}.back:hover{color:var(--ink)}
+.facts{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:18px 0;font-size:15px}.facts dt{color:var(--muted)}.facts dd{margin:0}
+.descr{max-width:70ch}
+.player{background:#071a1f;border-radius:14px;overflow:hidden;color:#eaf2f2;border:1px solid var(--line)}
+.stage{position:relative;aspect-ratio:16/9;background:#000;display:grid;place-items:center}.stage video{width:100%;height:100%;display:block}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:#9fb6bb}.empty:empty{display:none}
+.big{position:absolute;inset:0;background:none;border:0;cursor:pointer}
+.tally{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.tally::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff5a4a}
+.ctrl{padding:10px 14px 14px;display:grid;gap:8px;background:#030c0f}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seek{width:100%;accent-color:#ff5a4a;cursor:pointer}.vol{width:90px;accent-color:#ff5a4a}
+.ib{background:none;border:0;color:inherit;cursor:pointer;font:600 14px var(--body);padding:8px 10px;border-radius:8px;min-height:38px;width:auto}
+.ib:hover{background:rgba(255,255,255,.12)}select.ib{background:#0f2a31;border:1px solid #3b5a62}
+.time{font-variant-numeric:tabular-nums;font-size:14px;color:#b7cace}.sp{flex:1}
+.seg{display:inline-flex;border:1.5px solid #3b5a62;border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:#b7cace;padding:7px 12px;font:600 13px var(--body);cursor:pointer}.seg button[aria-pressed=true]{background:#ff5a4a;color:#1a0503}
+.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.src button{font:600 14px var(--body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:99px;cursor:pointer}
+.src button[aria-pressed=true]{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
+.soc{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.soc a{color:var(--ink)}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="logo" href="#/"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>RE:Voice Studio</a>
+  <nav class="main" id="nav"><a href="#/">Главная</a><a href="#/film">Фильмы</a><a href="#/serial">Сериалы</a><a href="#/dub">Наш дубляж</a><a href="#/p/contacts">Контакты</a><a href="#/p/team">Наша команда</a></nav>
+  <form class="search" id="sf" role="search"><input type="text" id="sq" placeholder="Поиск" aria-label="Поиск по названию, актёрам, режиссёру"><button class="btn sm">Найти</button></form>
+</header>
+<div class="layout"><main id="main"></main><aside id="side"></aside></div>
+<footer id="foot"></footer>
+</div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nl=s=>esc(s).replace(/\n/g,'<br>'),safe=u=>/^https?:\/\//i.test(u||'')?u:'';
+const fmt=t=>{t=isFinite(t)?t:0;const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const grads=['#c2371f,#5b1d3a','#1f6f78,#0f2a31','#6a4cc2,#1d1f5b','#c28a1f,#5b2a1d','#2a8a5b,#0f3a2c'],PER=10;
+const TYPES={film:'Фильм',serial:'Сериал',cartoon:'Мультфильм',anime:'Аниме'};
+let films=[],S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
+const info=f=>{const d=f.release?new Date(f.release+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';return f.upcoming?(d?'Выход '+d:'Скоро на экранах'):f.year};
+const poster=f=>f.poster?`<img src="${esc(f.poster)}" alt="Постер: ${esc(f.title)}" loading="lazy">`:`<div class="ph" style="background:linear-gradient(160deg,${grads[parseInt(f.id.slice(0,2),16)%5]})">${esc(f.title)}</div>`;
+
+const prep=f=>({genres:[],trailers:[],type:'film',director:'',actors:'',country:'',rating:0,...f,id:String(f.id||''),
+  video:f.upcoming?null:(f.video||null),dub:f.upcoming?null:(f.dub||null),trailers:(f.trailers||[]).filter(t=>t&&t.url)});
+async function boot(){
+  const get=(u,d)=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():d).catch(()=>d);
+  [films,S]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{})]);
+  films=(Array.isArray(films)?films:[]).map(prep).sort((a,b)=>(b.created||0)-(a.created||0));
+  const L=[['Telegram',S.telegram],['ВКонтакте',S.vk],['YouTube',S.youtube]].filter(x=>safe(x[1]));
+  $('foot').innerHTML=((L.length||safe(S.donate))?'<div class="soc">'+L.map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join('')+(safe(S.donate)?`<a class="btn rec sm" href="${esc(S.donate)}" target="_blank" rel="noopener">Поддержать студию</a>`:'')+'</div>':'')+
+    `<p>© ${new Date().getFullYear()} RE:Voice Studio</p><p><a href="admin.html">Вход для студии</a></p>`;
+  route();
+}
+const parse=()=>{const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('?');return{path:i<0?h:h.slice(0,i),q:new URLSearchParams(i<0?'':h.slice(i+1))}};
+window.addEventListener('hashchange',route);
+$('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();location.hash='#/?'+new URLSearchParams(q?{q}:{})};
+function stopPlayer(){[v,a].forEach(m=>{if(m){m.pause();m.removeAttribute('src');m.load()}});v=a=null;document.body.classList.remove('playing')}
+function route(){
+  stopPlayer();const {path,q}=parse();document.title='RE:Voice Studio — студия дубляжа';
+  document.querySelectorAll('#nav a').forEach(x=>x.toggleAttribute('aria-current',x.getAttribute('href')==='#'+path));
+  let m=path.match(/^\/film\/(\w+)/);
+  if(m){const f=films.find(x=>x.id===m[1]);if(f)return filmPage(f);$('main').innerHTML='<div class="none">Фильм не найден.</div>';return side()}
+  m=path.match(/^\/p\/(\w+)/);if(m)return page(m[1]);
+  list(path,q);scrollTo(0,0);
+}
+const card=f=>`<article class="item"><a class="pic" href="#/film/${f.id}">${poster(f)}${f.upcoming?'<span class="tag">Скоро</span>':''}</a><div class="body"><h3><a href="#/film/${f.id}">${esc(f.title)}</a></h3>`+
+  (f.genres.length?`<p><b>Жанр:</b> ${esc(f.genres.join(' / '))}</p>`:'')+(f.director?`<p><b>Режиссёр:</b> ${esc(f.director)}</p>`:'')+
+  (f.actors?`<p class="clip"><b>Актёры:</b> ${esc(f.actors)}</p>`:'')+(f.desc?`<p class="clip"><b>Описание:</b> ${esc(f.desc)}</p>`:'')+
+  `<div class="act">${f.rating?`<span class="score" title="Оценка">${f.rating}</span>`:''}<a class="btn rec" href="#/film/${f.id}">${f.upcoming?'Смотреть трейлер':'Смотреть онлайн'}</a></div></div></article>`;
+function pager(path,q,p,n){if(n<2)return '';let h='<nav class="pager" aria-label="Страницы">';for(let i=1;i<=n;i++){const u=new URLSearchParams(q);u.set('page',i);h+=`<a href="#${path}?${u}"${i===p?' aria-current="page"':''}>${i}</a>`}return h+'</nav>'}
+function list(path,q){
+  const T={'/':'Смотреть онлайн в русской озвучке','/film':'Фильмы','/serial':'Сериалы','/dub':'Наш дубляж'};
+  let r=films.slice();
+  if(path==='/film')r=r.filter(f=>f.type!=='serial');else if(path==='/serial')r=r.filter(f=>f.type==='serial');else if(path==='/dub')r=r.filter(f=>f.ours);
+  const g=q.get('genre'),y=q.get('year'),c=q.get('country'),s=(q.get('q')||'').toLowerCase();
+  if(g)r=r.filter(f=>f.genres.includes(g));if(y)r=r.filter(f=>f.year===y);if(c)r=r.filter(f=>f.country===c);
+  if(s)r=r.filter(f=>(f.title+' '+f.actors+' '+f.director).toLowerCase().includes(s));
+  const p=Math.max(1,+q.get('page')||1),n=Math.ceil(r.length/PER)||1,flt=[g,y,c,q.get('q')].filter(Boolean).join(', ');
+  $('main').innerHTML=`<h1>${esc(T[path]||'Каталог')}${flt?': '+esc(flt):''}</h1>`+(r.length?r.slice((p-1)*PER,p*PER).map(card).join(''):'<div class="none">Ничего не найдено.</div>')+pager(path,q,p,n);
+  side();
+}
+function side(){
+  const uniq=k=>[...new Set(films.flatMap(f=>k==='genres'?f.genres:[f[k]]).filter(Boolean))].sort();
+  const box=(t,k,key)=>{const u=uniq(k);return u.length?`<section class="box"><h4>${t}</h4><div class="tags">`+u.map(x=>`<a href="#/?${key}=${encodeURIComponent(x)}">${esc(x)}</a>`).join('')+'</div></section>':''};
+  const mini=l=>l.slice(0,6).map(f=>`<a class="mini" href="#/film/${f.id}"><span>${poster(f)}</span><b>${esc(f.title)}</b></a>`).join('');
+  const rec=films.filter(f=>f.featured),soon=films.filter(f=>f.upcoming);
+  $('side').innerHTML=box('По жанрам','genres','genre')+box('По году','year','year')+box('По странам','country','country')+
+    (rec.length?`<section class="box"><h4>Мы рекомендуем</h4>${mini(rec)}</section>`:'')+(soon.length?`<section class="box"><h4>Скоро на сайте</h4>${mini(soon)}</section>`:'');
+}
+function page(k){
+  const T={about:'О нас',team:'Наша команда',contacts:'Контакты'};let h=S[k]?`<p class="descr">${nl(S[k])}</p>`:'<div class="none">Раздел пока не заполнен.</div>';
+  if(k==='contacts'&&S.email)h+=`<p>Эл. почта: <a href="mailto:${esc(S.email)}">${esc(S.email)}</a></p>`;
+  $('main').innerHTML=`<h1>${T[k]||'Страница'}</h1>`+h;$('side').innerHTML='';scrollTo(0,0);
+}
+const playerHtml=`<div class="player" id="player"><div class="stage"><video id="v" playsinline preload="metadata"></video><audio id="a" preload="auto"></audio>
+<button class="big" id="big" type="button" aria-label="Воспроизвести или поставить на паузу" hidden></button><span class="tally" id="tally" hidden></span><div class="empty" id="empty"></div></div>
+<div class="ctrl"><input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка" disabled>
+<div class="row"><button class="ib" id="pp" type="button" disabled>Играть</button><button class="ib" id="back" type="button" disabled aria-label="Назад на 10 секунд">−10 с</button><button class="ib" id="fwd" type="button" disabled aria-label="Вперёд на 10 секунд">+10 с</button>
+<span class="time" id="time">0:00 / 0:00</span><span class="sp"></span>
+<div class="seg" id="seg" role="group" aria-label="Звуковая дорожка" hidden><button id="tOrig" type="button" aria-pressed="false">Оригинал</button><button id="tDub" type="button" aria-pressed="true">Дубляж</button></div>
+<input class="vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость">
+<select class="ib" id="rate" aria-label="Скорость"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+<button class="ib" id="fs" type="button">На весь экран</button></div></div></div>`;
+function filmPage(f){
+  const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
+  $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${playerHtml}<div class="src" id="src"></div>
+    <dl class="facts">${row('Тип',TYPES[f.type])}${row(f.upcoming?'Выход':'Год',info(f))}${row('Страна',f.country)}${row('Жанр',f.genres.join(' / '))}${row('Режиссёр',f.director)}${row('Актёры',f.actors)}${row('Оценка',f.rating?f.rating+' из 100':'')}</dl>
+    ${f.desc?`<p class="descr">${nl(f.desc)}</p>`:''}`;
+  document.title=f.title+' — RE:Voice Studio';side();mount(f);scrollTo(0,0);
+}
+const dubOn=()=>track==='dub'&&cur&&cur.dub&&srcObj&&srcObj.key==='film';
+function syncA(force){if(!dubOn())return;if(force||Math.abs(a.currentTime-v.currentTime)>.25)a.currentTime=v.currentTime;a.playbackRate=v.playbackRate}
+const toggle=()=>{if(v&&srcObj)v.paused?v.play().catch(()=>{}):v.pause()};
+function setTrack(t){track=t;const d=dubOn(),tr=srcObj&&srcObj.key==='tr';v.muted=d;a.muted=!d;
+  $('tOrig').setAttribute('aria-pressed',String(!d));$('tDub').setAttribute('aria-pressed',String(d));
+  $('tally').textContent=tr?'Трейлер':d?'Дубляж':'Оригинал';$('tally').hidden=!(tr||!$('seg').hidden);if(d)syncA(true)}
+function playSrc(s,auto){
+  srcObj=s;v.pause();a.pause();v.poster=cur.poster||'';v.src=s.url;
+  const has=s.key==='film'&&!!cur.dub;if(has)a.src=cur.dub;else{a.removeAttribute('src');a.load()}
+  $('seg').hidden=!has;setTrack(has?'dub':'orig');
+  $('src').innerHTML=cur.list.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${x===s}">${esc(x.label)}</button>`).join('');
+  $('src').querySelectorAll('button').forEach(b=>b.onclick=()=>playSrc(cur.list[+b.dataset.i],true));
+  v.load();if(auto)v.play().catch(()=>{});
+}
+function mount(f){
+  cur=f;v=$('v');a=$('a');seeking=false;srcObj=null;
+  const list=[];if(f.video)list.push({key:'film',label:'Фильм',url:f.video});f.trailers.forEach(t=>list.push({key:'tr',label:'Трейлер: '+t.title,url:t.url}));cur.list=list;
+  v.onplay=()=>{document.body.classList.add('playing');$('pp').textContent='Пауза'};
+  v.onpause=()=>{document.body.classList.remove('playing');$('pp').textContent='Играть';a.pause()};
+  v.onended=()=>a.pause();v.onwaiting=()=>a.pause();
+  v.onplaying=()=>{if(dubOn()){syncA(true);a.play().catch(()=>{})}};v.onseeked=()=>syncA(true);v.onratechange=()=>syncA();
+  v.ontimeupdate=()=>{if(v.duration&&!seeking)$('seek').value=Math.round(v.currentTime/v.duration*1000);$('time').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);syncA()};
+  v.onloadedmetadata=()=>{$('time').textContent='0:00 / '+fmt(v.duration)};
+  v.onerror=()=>{$('empty').textContent='Браузер не смог открыть этот файл. Нужен MP4 (H.264 + AAC) или WebM.'};
+  $('pp').onclick=toggle;$('big').onclick=toggle;
+  $('back').onclick=()=>v.currentTime=Math.max(0,v.currentTime-10);$('fwd').onclick=()=>v.currentTime=Math.min(v.duration||0,v.currentTime+10);
+  $('seek').oninput=function(){seeking=true;if(v.duration)v.currentTime=this.value/1000*v.duration};$('seek').onchange=()=>seeking=false;
+  $('vol').oninput=function(){v.volume=a.volume=+this.value};$('rate').onchange=function(){v.playbackRate=+this.value};
+  $('tOrig').onclick=()=>{setTrack('orig');a.pause()};$('tDub').onclick=()=>{setTrack('dub');if(!v.paused)a.play().catch(()=>{})};
+  $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('player').requestFullscreen&&$('player').requestFullscreen();
+  $('player').onkeydown=e=>{if(e.target.tagName==='SELECT'||e.target.type==='range')return;
+    if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(e.key==='ArrowRight')$('fwd').click();else if(e.key==='ArrowLeft')$('back').click();else if(e.key==='f')$('fs').click()};
+  if(!list.length){$('empty').textContent='Видео пока нет.';return}
+  ['seek','pp','back','fwd'].forEach(i=>$(i).disabled=false);$('big').hidden=false;playSrc(list[0],false);
+}
+boot();
+</script>
+</body>
+</html>
