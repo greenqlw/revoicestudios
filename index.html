@@ -50,7 +50,7 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .time{font-variant-numeric:tabular-nums;font-size:14px;color:#b7cace}.sp{flex:1}
 .seg{display:inline-flex;border:1.5px solid #3b5a62;border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;color:#b7cace;padding:7px 12px;font:600 13px var(--body);cursor:pointer}.seg button[aria-pressed=true]{background:#1f8a55;color:#fff}
-.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.grp{flex-basis:100%;margin-top:6px;font:600 13px var(--body);color:var(--muted)}
+.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.seasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}.src .stab{border-radius:8px;font-weight:700}
 .src button{font:600 14px var(--body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:99px;cursor:pointer}
 .src button[aria-pressed=true]{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
 .soc{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.soc a{color:var(--ink)}
@@ -160,10 +160,20 @@ const toggle=()=>{if(v&&srcObj)v.paused?v.play().catch(()=>{}):v.pause()};
 function setTrack(t){track=t;const d=dubOn(),tr=srcObj&&srcObj.key==='tr';v.muted=d;a.muted=!d;
   $('tOrig').setAttribute('aria-pressed',String(!d));$('tDub').setAttribute('aria-pressed',String(d));
   $('tally').textContent=tr?'Трейлер':d?'Дубляж':'Оригинал';$('tally').hidden=!(tr||!$('seg').hidden);if(d)syncA(true)}
+let viewSeason=null;
+function renderSrc(s){
+  const gs=[...new Set(cur.list.filter(x=>x.group).map(x=>x.group))];if(!gs.includes(viewSeason))viewSeason=gs[0]||null;
+  let h='',tabs=false;
+  cur.list.forEach((x,i)=>{if(x.group){if(!tabs){tabs=true;if(gs.length>1)h+='<div class="seasons" role="group" aria-label="Сезоны">'+gs.map(g=>`<button type="button" class="stab" data-g="${esc(g)}" aria-pressed="${g===viewSeason}">${esc(g)}</button>`).join('')+'</div>'}
+    if(x.group!==viewSeason)return}
+    h+=`<button type="button" data-i="${i}" aria-pressed="${x===s}">${esc(x.label)}</button>`});
+  $('src').innerHTML=h;
+  $('src').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>playSrc(cur.list[+b.dataset.i],true));
+  $('src').querySelectorAll('.stab').forEach(b=>b.onclick=()=>{viewSeason=b.dataset.g;renderSrc(srcObj)});
+}
 function playSrc(s,auto){
   srcObj=s;v.pause();a.pause();const emb=!!s.embed;
-  let lg;$('src').innerHTML=cur.list.map((x,i)=>{const h=x.group&&x.group!==lg?`<div class="grp">${esc(x.group)}</div>`:'';lg=x.group||lg;return h+`<button type="button" data-i="${i}" aria-pressed="${x===s}">${esc(x.label)}</button>`}).join('');
-  $('src').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>playSrc(cur.list[+b.dataset.i],true));
+  if(s.group)viewSeason=s.group;renderSrc(s);
   $('vk').hidden=!emb;$('vk').src=emb?s.embed:'about:blank';v.hidden=emb;$('ctrl').hidden=emb;$('big').hidden=emb;
   if(emb){v.removeAttribute('src');v.load();a.removeAttribute('src');a.load();$('seg').hidden=true;$('tally').hidden=true;$('empty').textContent='';document.body.classList.remove('playing');return}
   v.poster=cur.poster||'';v.src=s.url;
@@ -172,10 +182,10 @@ function playSrc(s,auto){
   v.load();if(auto)v.play().catch(()=>{});
 }
 function mount(f){
-  cur=f;v=$('v');a=$('a');seeking=false;srcObj=null;
+  cur=f;viewSeason=null;v=$('v');a=$('a');seeking=false;srcObj=null;
   const list=[],mk=(key,label,u)=>{const e=vkEmbed(u);return e?{key,label,embed:e}:{key,label,url:u}};
   if(f.video){const e=mk('film',f.dubVk?'Фильм (оригинал)':'Фильм',direct(f.video));if(e.url)e.dub=f.dub;list.push(e)}if(f.dubVk)list.push({key:'dubvk',label:'Фильм (дубляж)',embed:f.dubVk});
-  const cnt={};f.episodes.forEach(e=>{const sn=e.season||1,n=cnt[sn]=(cnt[sn]||0)+1,lab=n+'. '+(e.title||'Серия '+n),g=sn+' сезон',dv=vkEmbed(e.dub),vv=direct(e.video),
+  const cnt={};f.episodes.map((e,k)=>[e,k]).sort((x,y)=>((x[0].season||1)-(y[0].season||1))||(x[1]-y[1])).map(x=>x[0]).forEach(e=>{const sn=e.season||1,n=cnt[sn]=(cnt[sn]||0)+1,lab=n+'. '+(e.title||'Серия '+n),g=sn+' сезон',dv=vkEmbed(e.dub),vv=direct(e.video),
     x=mk('film',dv?lab+' (оригинал)':lab,vv);x.group=g;x.ep=true;if(x.url&&!dv&&e.dub)x.dub=direct(e.dub);list.push(x);
     if(dv)list.push({key:'dubvk',label:lab+' (дубляж)',embed:dv,group:g,ep:true})});
   f.trailers.forEach(t=>list.push(mk('tr','Трейлер: '+t.title,t.url)));cur.list=list;
