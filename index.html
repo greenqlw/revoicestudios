@@ -50,7 +50,12 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .time{font-variant-numeric:tabular-nums;font-size:14px;color:#b7cace}.sp{flex:1}
 .seg{display:inline-flex;border:1.5px solid #3b5a62;border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;color:#b7cace;padding:7px 12px;font:600 13px var(--body);cursor:pointer}.seg button[aria-pressed=true]{background:#1f8a55;color:#fff}
-.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.seasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}.src .stab{border-radius:8px;font-weight:700}
+.src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cd{background:linear-gradient(160deg,#14573a,#0a2a1e);border:1px solid #1f8a55;border-radius:14px;padding:16px 18px 14px;margin:0 0 16px;color:#fff;text-align:center}
+.cd .cdt{font:600 14px var(--body);letter-spacing:.06em;text-transform:uppercase;color:#a9e3c6;margin-bottom:10px}
+.cdg{display:flex;justify-content:center;align-items:flex-start;gap:clamp(6px,2vw,16px)}
+.cdg>div{min-width:64px}.cdg b{display:block;font:700 clamp(30px,7vw,52px)/1 var(--head);font-variant-numeric:tabular-nums}
+.cdg span{display:block;font-size:13px;color:#a9e3c6;margin-top:6px}.cdg i{font:700 clamp(26px,6vw,44px)/1 var(--head);font-style:normal;color:#1f8a55}
+.seasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}.src .stab{border-radius:8px;font-weight:700}
 .src button{font:600 14px var(--body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:99px;cursor:pointer}
 .src button[aria-pressed=true]{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
 .soc{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.soc a{color:var(--ink)}
@@ -101,8 +106,9 @@ const parse=()=>{const h=location.hash.replace(/^#/,'')||'/';const i=h.indexOf('
 window.addEventListener('hashchange',route);
 $('sf').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();location.hash='#/?'+new URLSearchParams(q?{q}:{})};
 function stopPlayer(){[v,a].forEach(m=>{if(m){m.pause();m.removeAttribute('src');m.load()}});v=a=null;document.body.classList.remove('playing')}
+let cdT=null;
 function route(){
-  stopPlayer();const {path,q}=parse();document.title='RE:Voice Studio — студия дубляжа';
+  clearInterval(cdT);stopPlayer();const {path,q}=parse();document.title='RE:Voice Studio — студия дубляжа';
   document.querySelectorAll('#nav a').forEach(x=>x.toggleAttribute('aria-current',x.getAttribute('href')==='#'+path));
   let m=path.match(/^\/film\/(\w+)/);
   if(m){const f=films.find(x=>x.id===m[1]);if(f)return filmPage(f);$('main').innerHTML='<div class="none">Фильм не найден.</div>';return side()}
@@ -148,12 +154,25 @@ const playerHtml=`<div class="player" id="player"><div class="stage"><video id="
 <input class="vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость">
 <select class="ib" id="rate" aria-label="Скорость"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
 <button class="ib" id="fs" type="button">На весь экран</button></div></div></div>`;
+const pl=(n,w)=>w[n%100>10&&n%100<20?2:[2,0,1,1,1,2][Math.min(n%10,5)]];
+function cdParts(t){const now=new Date();if(t<=now)return null;
+  const add=m=>{const d=new Date(now.getFullYear(),now.getMonth()+m,1,now.getHours(),now.getMinutes(),now.getSeconds());d.setDate(Math.min(now.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d};
+  let m=(t.getFullYear()-now.getFullYear())*12+t.getMonth()-now.getMonth();while(m>0&&add(m)>t)m--;
+  const ms=t-add(m),min=Math.floor(ms/6e4);return{m,d:Math.floor(min/1440),h:Math.floor(min%1440/60),i:min%60}}
+function startCd(f){
+  const box=$('cd');if(!box)return;const t=new Date(f.release+'T00:00:00');
+  const tick=()=>{const p=cdParts(t);if(!p){box.remove();clearInterval(cdT);return}
+    const set=(k,n,w)=>{$('cd'+k).textContent=String(n).padStart(2,'0');$('cd'+k+'l').textContent=pl(n,w)};
+    set('M',p.m,['месяц','месяца','месяцев']);set('D',p.d,['день','дня','дней']);set('H',p.h,['час','часа','часов']);set('I',p.i,['минута','минуты','минут'])};
+  tick();cdT=setInterval(tick,1000)}
+const cdHtml=f=>f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">До премьеры</div><div class="cdg">
+  <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div></div></div>`:'';
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
-  $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${playerHtml}<div class="src" id="src"></div>
+  $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${cdHtml(f)}${playerHtml}<div class="src" id="src"></div>
     <dl class="facts">${row('Тип',TYPES[f.type])}${row(f.upcoming?'Выход':'Год',info(f))}${row('Страна',f.country)}${row('Жанр',f.genres.join(' / '))}${row('Режиссёр',f.director)}${row('Актёры',f.actors)}${row('Оценка',f.rating?f.rating+' из 100':'')}</dl>
     ${f.desc?`<p class="descr">${nl(f.desc)}</p>`:''}`;
-  document.title=f.title+' — RE:Voice Studio';side();mount(f);scrollTo(0,0);
+  document.title=f.title+' — RE:Voice Studio';side();mount(f);startCd(f);scrollTo(0,0);
 }
 const dubOn=()=>track==='dub'&&cur&&srcObj&&srcObj.dub&&srcObj.key==='film';
 function syncA(force){if(!dubOn())return;if(force||Math.abs(a.currentTime-v.currentTime)>.25)a.currentTime=v.currentTime;a.playbackRate=v.playbackRate}
