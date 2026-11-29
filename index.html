@@ -53,7 +53,7 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .src{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cd{background:linear-gradient(160deg,#14573a,#0a2a1e);border:1px solid #1f8a55;border-radius:14px;padding:16px 18px 14px;margin:0 0 16px;color:#fff;text-align:center}
 .cd .cdt{font:600 14px var(--body);letter-spacing:.06em;text-transform:uppercase;color:#a9e3c6;margin-bottom:10px}
 .cdg{display:flex;justify-content:center;align-items:flex-start;gap:clamp(6px,2vw,16px)}
-.cdg>div{min-width:64px}.cdg b{display:block;font:700 clamp(30px,7vw,52px)/1 var(--head);font-variant-numeric:tabular-nums}
+.cdg>div{min-width:56px}.cdg b{display:block;font:700 clamp(30px,7vw,52px)/1 var(--head);font-variant-numeric:tabular-nums}
 .cdg span{display:block;font-size:13px;color:#a9e3c6;margin-top:6px}.cdg i{font:700 clamp(26px,6vw,44px)/1 var(--head);font-style:normal;color:#1f8a55}
 .seasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}.src .stab{border-radius:8px;font-weight:700}
 .src button{font:600 14px var(--body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:99px;cursor:pointer}
@@ -158,15 +158,15 @@ const pl=(n,w)=>w[n%100>10&&n%100<20?2:[2,0,1,1,1,2][Math.min(n%10,5)]];
 function cdParts(t){const now=new Date();if(t<=now)return null;
   const add=m=>{const d=new Date(now.getFullYear(),now.getMonth()+m,1,now.getHours(),now.getMinutes(),now.getSeconds());d.setDate(Math.min(now.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d};
   let m=(t.getFullYear()-now.getFullYear())*12+t.getMonth()-now.getMonth();while(m>0&&add(m)>t)m--;
-  const ms=t-add(m),min=Math.floor(ms/6e4);return{m,d:Math.floor(min/1440),h:Math.floor(min%1440/60),i:min%60}}
+  const ms=t-add(m),min=Math.floor(ms/6e4);return{m,d:Math.floor(min/1440),h:Math.floor(min%1440/60),i:min%60,s:Math.floor(ms/1000)%60}}
 function startCd(f){
   const box=$('cd');if(!box)return;const t=new Date(f.release+'T00:00:00');
   const tick=()=>{const p=cdParts(t);if(!p){box.remove();clearInterval(cdT);return}
     const set=(k,n,w)=>{$('cd'+k).textContent=String(n).padStart(2,'0');$('cd'+k+'l').textContent=pl(n,w)};
-    set('M',p.m,['месяц','месяца','месяцев']);set('D',p.d,['день','дня','дней']);set('H',p.h,['час','часа','часов']);set('I',p.i,['минута','минуты','минут'])};
+    set('M',p.m,['месяц','месяца','месяцев']);set('D',p.d,['день','дня','дней']);set('H',p.h,['час','часа','часов']);set('I',p.i,['минута','минуты','минут']);set('S',p.s,['секунда','секунды','секунд'])};
   tick();cdT=setInterval(tick,1000)}
 const cdHtml=f=>f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">До премьеры</div><div class="cdg">
-  <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div></div></div>`:'';
+  <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div><i>:</i><div><b id="cdS">00</b><span id="cdSl"></span></div></div></div>`:'';
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
   $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${cdHtml(f)}${playerHtml}<div class="src" id="src"></div>
