@@ -49,6 +49,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
       </div>
       <label>Жанры <span class="hint">(через запятую: боевик, драма)</span><input type="text" id="genres"></label>
       <label class="chk"><input type="checkbox" id="ours"> Наш дубляж (попадёт в раздел «Наш дубляж»)</label>
+      <label class="chk"><input type="checkbox" id="doom"> Подготовка к Судному Дню (попадёт в одноимённую вкладку)</label>
       <label class="chk"><input type="checkbox" id="featured"> Показывать в блоке «Мы рекомендуем»</label>
       <label class="chk"><input type="checkbox" id="upc"> Фильм ещё не вышел (на сайте будут только трейлеры, блок «Скоро на сайте»)</label>
       <label id="lrel" hidden>Дата выхода<input type="date" id="release"></label>
@@ -84,7 +85,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
 <script>
 const $=i=>document.getElementById(i);let films=[],editId=null,newId=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TXT=['title','desc','director','year','actors','type','country','rating','genres','release','poster','video','dub'],CHK=['ours','featured'],SK=['about','team','contacts','email','telegram','vk','youtube','donate'];
+const TXT=['title','desc','director','year','actors','type','country','rating','genres','release','poster','video','dub'],CHK=['ours','featured','doom'],SK=['about','team','contacts','email','telegram','vk','youtube','donate'];
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
 let cfg=null;try{cfg=JSON.parse(localStorage.getItem('rvcfg')||'null')}catch(e){}
 
@@ -160,7 +161,7 @@ $('form').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
     const trailers=[...document.querySelectorAll('#trows .trow')].map(r=>{const i=r.querySelectorAll('input'),u=i[0].value.trim();return u?{id:rid(4),title:(i[1].value.trim()||'Трейлер').slice(0,80),url:u}:null}).filter(Boolean);
     const t={title:v('title').slice(0,100),desc:v('desc').slice(0,1500),year:v('year').slice(0,4),release:up?v('release').slice(0,10):'',upcoming:up,type:v('type'),
       genres:v('genres').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),director:v('director').slice(0,150),actors:v('actors').slice(0,500),
-      country:v('country').slice(0,60),rating:Math.max(0,Math.min(100,parseInt(v('rating'))||0)),featured:$('featured').checked,ours:$('ours').checked,
+      country:v('country').slice(0,60),rating:Math.max(0,Math.min(100,parseInt(v('rating'))||0)),featured:$('featured').checked,ours:$('ours').checked,doom:$('doom').checked,
       poster:poster||null,video:up?(v('video')||null):v('video'),dub:up?(v('dub')||null):(v('dub')||null),trailers};
     films=await mutate('data/films.json',[],a=>{const i=a.findIndex(x=>x.id===id);if(i<0)a.push({id,...t,created:Date.now()});else a[i]={...a[i],...t};return a},(editId?'Изменить: ':'Добавить: ')+t.title);
     films.sort((a,b)=>(b.created||0)-(a.created||0));list();reset();$('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
