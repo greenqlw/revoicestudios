@@ -37,7 +37,7 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .facts{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:18px 0;font-size:15px}.facts dt{color:var(--muted)}.facts dd{margin:0}
 .descr{max-width:70ch}
 .player{background:#071a1f;border-radius:14px;overflow:hidden;color:#eaf2f2;border:1px solid var(--line)}
-.stage{position:relative;aspect-ratio:16/9;background:#000;display:grid;place-items:center}.stage video{width:100%;height:100%;display:block}
+.stage{position:relative;aspect-ratio:16/9;background:#000;display:grid;place-items:center}.stage video{width:100%;height:100%;display:block}.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:#9fb6bb}.empty:empty{display:none}
 .big{position:absolute;inset:0;background:none;border:0;cursor:pointer}
 .tally{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600}
@@ -80,8 +80,12 @@ const direct=u=>{if(!u)return u;u=String(u).trim();let m=u.match(/drive\.google\
   if(m)return'https://drive.google.com/uc?export=download&id='+m[1];
   if(/^https?:\/\/(www\.)?dropbox\.com\//.test(u))return u.replace(/^https?:\/\/(www\.)?dropbox\.com/,'https://dl.dropboxusercontent.com').replace(/[?&]dl=0/,'');
   m=u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);if(m)return`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`;return u};
+const vkEmbed=u=>{if(!u)return null;u=String(u).trim();if(!/vk\.com|vkvideo\.ru|vk\.ru/i.test(u))return null;let o,i,h,m=u.match(/(?:video|clip)(-?\d+)_(\d+)(?:_([0-9a-f]{8,}))?/i);
+  if(m){o=m[1];i=m[2];h=m[3]}else if(/video_ext\.php/i.test(u)){try{const q=new URL(u,'https://vk.com').searchParams;o=q.get('oid');i=q.get('id');h=q.get('hash')}catch(e){}}
+  if(!o||!i)return null;if(!h){const hm=u.match(/[?&]hash=([0-9a-f]+)/i);h=hm&&hm[1]}
+  return 'https://vkvideo.ru/video_ext.php?oid='+o+'&id='+i+(h?'&hash='+h:'')+'&hd=2'};
 const prep=f=>({genres:[],trailers:[],type:'film',director:'',actors:'',country:'',rating:0,...f,id:String(f.id||''),
-  video:f.upcoming?null:(direct(f.video)||null),dub:f.upcoming?null:(direct(f.dub)||null),poster:direct(f.poster)||null,trailers:(f.trailers||[]).filter(t=>t&&t.url).map(t=>({...t,url:direct(t.url)}))});
+  video:f.upcoming?null:(direct(f.video)||null),dub:f.upcoming||vkEmbed(f.dub)?null:(direct(f.dub)||null),dubVk:f.upcoming?null:vkEmbed(f.dub),poster:direct(f.poster)||null,trailers:(f.trailers||[]).filter(t=>t&&t.url).map(t=>({...t,url:direct(t.url)}))});
 async function boot(){
   const get=(u,d)=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():d).catch(()=>d);
   [films,S]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{})]);
@@ -132,9 +136,9 @@ function page(k){
   if(k==='contacts'&&S.email)h+=`<p>Эл. почта: <a href="mailto:${esc(S.email)}">${esc(S.email)}</a></p>`;
   $('main').innerHTML=`<h1>${T[k]||'Страница'}</h1>`+h;$('side').innerHTML='';scrollTo(0,0);
 }
-const playerHtml=`<div class="player" id="player"><div class="stage"><video id="v" playsinline preload="metadata"></video><audio id="a" preload="auto"></audio>
+const playerHtml=`<div class="player" id="player"><div class="stage"><video id="v" playsinline preload="metadata"></video><iframe id="vk" hidden allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock" allowfullscreen title="Видео"></iframe><audio id="a" preload="auto"></audio>
 <button class="big" id="big" type="button" aria-label="Воспроизвести или поставить на паузу" hidden></button><span class="tally" id="tally" hidden></span><div class="empty" id="empty"></div></div>
-<div class="ctrl"><input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка" disabled>
+<div class="ctrl" id="ctrl"><input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка" disabled>
 <div class="row"><button class="ib" id="pp" type="button" disabled>Играть</button><button class="ib" id="back" type="button" disabled aria-label="Назад на 10 секунд">−10 с</button><button class="ib" id="fwd" type="button" disabled aria-label="Вперёд на 10 секунд">+10 с</button>
 <span class="time" id="time">0:00 / 0:00</span><span class="sp"></span>
 <div class="seg" id="seg" role="group" aria-label="Звуковая дорожка" hidden><button id="tOrig" type="button" aria-pressed="false">Оригинал</button><button id="tDub" type="button" aria-pressed="true">Дубляж</button></div>
@@ -155,23 +159,28 @@ function setTrack(t){track=t;const d=dubOn(),tr=srcObj&&srcObj.key==='tr';v.mute
   $('tOrig').setAttribute('aria-pressed',String(!d));$('tDub').setAttribute('aria-pressed',String(d));
   $('tally').textContent=tr?'Трейлер':d?'Дубляж':'Оригинал';$('tally').hidden=!(tr||!$('seg').hidden);if(d)syncA(true)}
 function playSrc(s,auto){
-  srcObj=s;v.pause();a.pause();v.poster=cur.poster||'';v.src=s.url;
-  const has=s.key==='film'&&!!cur.dub;if(has)a.src=cur.dub;else{a.removeAttribute('src');a.load()}
-  $('seg').hidden=!has;setTrack(has?'dub':'orig');
+  srcObj=s;v.pause();a.pause();const emb=!!s.embed;
   $('src').innerHTML=cur.list.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${x===s}">${esc(x.label)}</button>`).join('');
   $('src').querySelectorAll('button').forEach(b=>b.onclick=()=>playSrc(cur.list[+b.dataset.i],true));
+  $('vk').hidden=!emb;$('vk').src=emb?s.embed:'about:blank';v.hidden=emb;$('ctrl').hidden=emb;$('big').hidden=emb;
+  if(emb){v.removeAttribute('src');v.load();a.removeAttribute('src');a.load();$('seg').hidden=true;$('tally').hidden=true;$('empty').textContent='';document.body.classList.remove('playing');return}
+  v.poster=cur.poster||'';v.src=s.url;
+  const has=s.key==='film'&&!!cur.dub;if(has)a.src=cur.dub;else{a.removeAttribute('src');a.load()}
+  $('seg').hidden=!has;setTrack(has?'dub':'orig');
   v.load();if(auto)v.play().catch(()=>{});
 }
 function mount(f){
   cur=f;v=$('v');a=$('a');seeking=false;srcObj=null;
-  const list=[];if(f.video)list.push({key:'film',label:'Фильм',url:f.video});f.trailers.forEach(t=>list.push({key:'tr',label:'Трейлер: '+t.title,url:t.url}));cur.list=list;
+  const list=[],mk=(key,label,u)=>{const e=vkEmbed(u);return e?{key,label,embed:e}:{key,label,url:u}};
+  if(f.video)list.push(mk('film',f.dubVk?'Фильм (оригинал)':'Фильм',f.video));if(f.dubVk)list.push({key:'dubvk',label:'Фильм (дубляж)',embed:f.dubVk});
+  f.trailers.forEach(t=>list.push(mk('tr','Трейлер: '+t.title,t.url)));cur.list=list;
   v.onplay=()=>{document.body.classList.add('playing');$('pp').textContent='Пауза'};
   v.onpause=()=>{document.body.classList.remove('playing');$('pp').textContent='Играть';a.pause()};
   v.onended=()=>a.pause();v.onwaiting=()=>a.pause();
   v.onplaying=()=>{if(dubOn()){syncA(true);a.play().catch(()=>{})}};v.onseeked=()=>syncA(true);v.onratechange=()=>syncA();
   v.ontimeupdate=()=>{if(v.duration&&!seeking)$('seek').value=Math.round(v.currentTime/v.duration*1000);$('time').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);syncA()};
   v.onloadedmetadata=()=>{$('time').textContent='0:00 / '+fmt(v.duration)};
-  v.onerror=()=>{$('empty').textContent='Браузер не смог открыть файл. Нужна прямая ссылка на MP4 (H.264 + AAC) или WebM. Для Google Drive: доступ «Все, у кого есть ссылка», файл небольшой (большие Drive не отдаёт для плеера).'};
+  v.onerror=()=>{$('empty').textContent='Браузер не смог открыть файл. Нужна прямая ссылка на MP4 (H.264 + AAC) или WebM либо ссылка на VK Видео. Для Google Drive: доступ «Все, у кого есть ссылка», файл небольшой (большие Drive не отдаёт для плеера).'};
   $('pp').onclick=toggle;$('big').onclick=toggle;
   $('back').onclick=()=>v.currentTime=Math.max(0,v.currentTime-10);$('fwd').onclick=()=>v.currentTime=Math.min(v.duration||0,v.currentTime+10);
   $('seek').oninput=function(){seeking=true;if(v.duration)v.currentTime=this.value/1000*v.duration};$('seek').onchange=()=>seeking=false;
