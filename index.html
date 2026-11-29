@@ -116,7 +116,7 @@ const card=f=>`<article class="item"><a class="pic" href="#/film/${f.id}">${post
 function pager(path,q,p,n){if(n<2)return '';let h='<nav class="pager" aria-label="Страницы">';for(let i=1;i<=n;i++){const u=new URLSearchParams(q);u.set('page',i);h+=`<a href="#${path}?${u}"${i===p?' aria-current="page"':''}>${i}</a>`}return h+'</nav>'}
 function list(path,q){
   const T={'/':'Смотреть онлайн в русской озвучке','/film':'Фильмы','/serial':'Сериалы','/dub':'Наш дубляж','/doom':'Подготовка к Судному Дню'};
-  let r=films.slice();
+  let r=films.filter(f=>path==='/doom'?f.doom:!f.doom);
   if(path==='/film')r=r.filter(f=>f.type!=='serial');else if(path==='/serial')r=r.filter(f=>f.type==='serial');else if(path==='/dub')r=r.filter(f=>f.ours);else if(path==='/doom')r=r.filter(f=>f.doom);
   const g=q.get('genre'),y=q.get('year'),c=q.get('country'),s=(q.get('q')||'').toLowerCase();
   if(g)r=r.filter(f=>f.genres.includes(g));if(y)r=r.filter(f=>f.year===y);if(c)r=r.filter(f=>f.country===c);
@@ -125,11 +125,12 @@ function list(path,q){
   $('main').innerHTML=`<h1>${esc(T[path]||'Каталог')}${flt?': '+esc(flt):''}</h1>`+(r.length?r.slice((p-1)*PER,p*PER).map(card).join(''):'<div class="none">Ничего не найдено.</div>')+pager(path,q,p,n);
   side();
 }
+const pool=()=>{const {path}=parse(),m=path.match(/^\/film\/(\w+)/),c=m&&films.find(x=>x.id===m[1]),d=path==='/doom'||(c&&c.doom);return films.filter(x=>!!x.doom===!!d)};
 function side(){
-  const uniq=k=>[...new Set(films.flatMap(f=>k==='genres'?f.genres:[f[k]]).filter(Boolean))].sort();
-  const box=(t,k,key)=>{const u=uniq(k);return u.length?`<section class="box"><h4>${t}</h4><div class="tags">`+u.map(x=>`<a href="#/?${key}=${encodeURIComponent(x)}">${esc(x)}</a>`).join('')+'</div></section>':''};
+  const P=pool(),base=P.length&&P[0].doom?'#/doom':'#/',uniq=k=>[...new Set(P.flatMap(f=>k==='genres'?f.genres:[f[k]]).filter(Boolean))].sort();
+  const box=(t,k,key)=>{const u=uniq(k);return u.length?`<section class="box"><h4>${t}</h4><div class="tags">`+u.map(x=>`<a href="${base}?${key}=${encodeURIComponent(x)}">${esc(x)}</a>`).join('')+'</div></section>':''};
   const mini=l=>l.slice(0,6).map(f=>`<a class="mini" href="#/film/${f.id}"><span>${poster(f)}</span><b>${esc(f.title)}</b></a>`).join('');
-  const rec=films.filter(f=>f.featured),soon=films.filter(f=>f.upcoming);
+  const rec=P.filter(f=>f.featured),soon=P.filter(f=>f.upcoming);
   $('side').innerHTML=box('По жанрам','genres','genre')+box('По году','year','year')+box('По странам','country','country')+
     (rec.length?`<section class="box"><h4>Мы рекомендуем</h4>${mini(rec)}</section>`:'')+(soon.length?`<section class="box"><h4>Скоро на сайте</h4>${mini(soon)}</section>`:'');
 }
