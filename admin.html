@@ -54,9 +54,9 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
       <label id="lrel" hidden>Дата выхода<input type="date" id="release"></label>
       <label>Постер: загрузить файл <span class="hint">(JPG, PNG или WebP, лучше 2:3, до ~5 МБ; сохранится в папку posters/ репозитория)</span><input type="file" id="posterFile" accept="image/*"></label>
       <label>или ссылка на постер<input type="text" id="poster" placeholder="https://… или posters/имя.jpg"></label>
-      <label id="lvid">Ссылка на фильм <span class="hint">(прямая ссылка на MP4 H.264 + AAC; GitHub Pages не вместит большие файлы, см. README)</span><input type="text" id="video" placeholder="https://…/film.mp4"></label>
-      <label id="ldub">Ссылка на дорожку дубляжа <span class="hint">(необязательно: MP3, M4A или WAV той же длительности, что и фильм)</span><input type="text" id="dub" placeholder="https://…/dub.mp3"></label>
-      <div><b style="font-size:14px">Трейлеры</b> <span class="hint">прямые ссылки на видео, можно несколько</span>
+      <label id="lvid">Ссылка на фильм <span class="hint">(ссылка на VK Видео из адресной строки, например vk.com/video-123_456, или прямая ссылка на MP4)</span><input type="text" id="video" placeholder="https://vk.com/video-123_456"></label>
+      <label id="ldub">Ссылка на дорожку дубляжа <span class="hint">(необязательно: MP3/M4A той же длительности, что и фильм, либо ссылка на VK Видео с дубляжом)</span><input type="text" id="dub" placeholder="https://…/dub.mp3"></label>
+      <div><b style="font-size:14px">Трейлеры</b> <span class="hint">ссылки на VK Видео или прямые ссылки на MP4, можно несколько</span>
         <div id="trows" style="display:grid;gap:8px;margin-top:8px"></div>
         <button class="btn sm" type="button" id="addtr" style="margin-top:8px">Добавить трейлер</button></div>
       <p class="err" id="err" role="alert"></p>
