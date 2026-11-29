@@ -481,7 +481,13 @@
   "video": "https://vkvideo.ru/video-236823529_456239187",
   "dub": null,
   "episodes": [],
-  "trailers": [],
+  "trailers": [
+   {
+    "id": "c9a903e8",
+    "title": "Смотреть",
+    "url": "https://vkvideo.ru/video-220787057_456345440"
+   }
+  ],
   "created": 1795965815246
  }
 ]
