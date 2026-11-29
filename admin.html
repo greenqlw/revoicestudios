@@ -57,9 +57,9 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
       <label>или ссылка на постер<input type="text" id="poster" placeholder="https://… или posters/имя.jpg"></label>
       <label id="lvid">Ссылка на фильм <span class="hint">(ссылка на VK Видео из адресной строки, например vk.com/video-123_456, или прямая ссылка на MP4)</span><input type="text" id="video" placeholder="https://vk.com/video-123_456"></label>
       <label id="ldub">Ссылка на дорожку дубляжа <span class="hint">(необязательно: MP3/M4A той же длительности, что и фильм, либо ссылка на VK Видео с дубляжом)</span><input type="text" id="dub" placeholder="https://…/dub.mp3"></label>
-      <div id="leps" hidden><b style="font-size:14px">Серии</b> <span class="hint">сезон, название, ссылка на видео (VK или MP4), ссылка на дубляж (необязательно)</span>
+      <div id="leps" hidden><b style="font-size:15px">Серии сериала</b> <span class="hint">на каждую серию: сезон, название, ссылка на серию (VK или MP4), ссылка на дубляж (необязательно). Серий можно добавить сколько нужно.</span>
         <div id="erows" style="display:grid;gap:8px;margin-top:8px"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" type="button" id="addep">Добавить серию</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn rec sm" type="button" id="addep">+ Добавить ещё серию</button></div>
         <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Вставить весь сезон списком</summary>
           <label style="margin-top:8px">Список серий <span class="hint">(по одной строке: просто ссылка, либо «Название | ссылка | ссылка на дубляж»)</span><textarea id="bulk" rows="6" placeholder="https://vk.com/video-1_2&#10;Финал | https://vk.com/video-1_3 | https://vk.com/video-1_4"></textarea></label>
           <div style="display:flex;gap:8px;align-items:end;margin-top:8px"><label style="width:110px">Сезон<input type="number" id="bulkSeason" min="1" value="1"></label><button class="btn sm" type="button" id="bulkAdd">Добавить из списка</button></div>
@@ -148,9 +148,9 @@ function list(){
     try{films=await mutate('data/films.json',[],a=>a.filter(x=>x.id!==f.id),'Удалить: '+f.title);if(/^posters\//.test(f.poster||''))dropFile(f.poster);list()}catch(x){alert(x.message);b.disabled=false}});
 }
 function toggleUp(){const u=$('upc').checked,s=$('type').value==='serial';$('lrel').hidden=!u;$('lvid').hidden=u||s;$('ldub').hidden=u||s;$('leps').hidden=u||!s}
-$('upc').onchange=toggleUp;$('type').onchange=toggleUp;
+$('upc').onchange=toggleUp;$('type').onchange=()=>{toggleUp();if($('type').value==='serial'&&!$('erows').children.length)addEp({season:1})};
 function addEp(e){e=e||{};const r=document.createElement('div');r.className='erow';
-  r.innerHTML='<input type="number" min="1" placeholder="Сезон" aria-label="Сезон"><input type="text" placeholder="Название серии" maxlength="100" aria-label="Название серии"><input type="text" placeholder="Ссылка на видео" aria-label="Ссылка на серию"><input type="text" placeholder="Ссылка на дубляж" aria-label="Ссылка на дубляж"><button class="btn sm" type="button" aria-label="Убрать">×</button>';
+  r.innerHTML='<input type="number" min="1" placeholder="Сезон" aria-label="Сезон"><input type="text" placeholder="Название серии" maxlength="100" aria-label="Название серии"><input type="text" placeholder="Ссылка на серию" aria-label="Ссылка на серию"><input type="text" placeholder="Ссылка на дубляж" aria-label="Ссылка на дубляж"><button class="btn sm" type="button" aria-label="Убрать">×</button>';
   const i=r.querySelectorAll('input');i[0].value=e.season||'';i[1].value=e.title||'';i[2].value=e.video||'';i[3].value=e.dub||'';
   r.querySelector('button').onclick=()=>r.remove();$('erows').appendChild(r)}
 $('addep').onclick=()=>addEp({season:$('erows').lastElementChild?$('erows').lastElementChild.querySelector('input').value:1});
