@@ -12,6 +12,7 @@
 header.top{flex-wrap:wrap}
 nav.main{display:flex;gap:6px 18px;flex-wrap:wrap}
 nav.main a{text-decoration:none;color:var(--muted);font-weight:500}nav.main a:hover,nav.main a[aria-current]{color:var(--ink)}
+nav.main a.hl{background:#14573a;color:#fff;padding:2px 12px;border-radius:99px;font-weight:600}nav.main a.hl:hover,nav.main a.hl[aria-current]{background:#1a6b45;color:#fff}
 .search{display:flex;gap:8px}.search input{width:200px;padding:8px 12px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;margin-top:8px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.search input{width:140px}}
@@ -60,7 +61,7 @@ footer a{color:var(--muted)}
 <div class="wrap">
 <header class="top">
   <a class="logo" href="#/"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>RE:Voice Studio</a>
-  <nav class="main" id="nav"><a href="#/">Главная</a><a href="#/film">Фильмы</a><a href="#/serial">Сериалы</a><a href="#/dub">Наш дубляж</a><a href="#/p/contacts">Контакты</a><a href="#/p/team">Наша команда</a></nav>
+  <nav class="main" id="nav"><a href="#/">Главная</a><a href="#/film">Фильмы</a><a href="#/serial">Сериалы</a><a href="#/dub">Наш дубляж</a><a href="#/doom" class="hl">Подготовка к Судному Дню</a><a href="#/p/contacts">Контакты</a><a href="#/p/team">Наша команда</a></nav>
   <form class="search" id="sf" role="search"><input type="text" id="sq" placeholder="Поиск" aria-label="Поиск по названию, актёрам, режиссёру"><button class="btn sm">Найти</button></form>
 </header>
 <div class="layout"><main id="main"></main><aside id="side"></aside></div>
@@ -113,9 +114,9 @@ const card=f=>`<article class="item"><a class="pic" href="#/film/${f.id}">${post
   `<div class="act">${f.rating?`<span class="score" title="Оценка">${f.rating}</span>`:''}<a class="btn rec" href="#/film/${f.id}">${f.upcoming?'Смотреть трейлер':'Смотреть онлайн'}</a></div></div></article>`;
 function pager(path,q,p,n){if(n<2)return '';let h='<nav class="pager" aria-label="Страницы">';for(let i=1;i<=n;i++){const u=new URLSearchParams(q);u.set('page',i);h+=`<a href="#${path}?${u}"${i===p?' aria-current="page"':''}>${i}</a>`}return h+'</nav>'}
 function list(path,q){
-  const T={'/':'Смотреть онлайн в русской озвучке','/film':'Фильмы','/serial':'Сериалы','/dub':'Наш дубляж'};
+  const T={'/':'Смотреть онлайн в русской озвучке','/film':'Фильмы','/serial':'Сериалы','/dub':'Наш дубляж','/doom':'Подготовка к Судному Дню'};
   let r=films.slice();
-  if(path==='/film')r=r.filter(f=>f.type!=='serial');else if(path==='/serial')r=r.filter(f=>f.type==='serial');else if(path==='/dub')r=r.filter(f=>f.ours);
+  if(path==='/film')r=r.filter(f=>f.type!=='serial');else if(path==='/serial')r=r.filter(f=>f.type==='serial');else if(path==='/dub')r=r.filter(f=>f.ours);else if(path==='/doom')r=r.filter(f=>f.doom);
   const g=q.get('genre'),y=q.get('year'),c=q.get('country'),s=(q.get('q')||'').toLowerCase();
   if(g)r=r.filter(f=>f.genres.includes(g));if(y)r=r.filter(f=>f.year===y);if(c)r=r.filter(f=>f.country===c);
   if(s)r=r.filter(f=>(f.title+' '+f.actors+' '+f.director).toLowerCase().includes(s));
