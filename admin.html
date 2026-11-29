@@ -16,7 +16,7 @@ form.f{display:grid;gap:14px}.two{display:grid;grid-template-columns:1fr 110px;g
 .item:first-child{border-top:0}.item img,.item .ph{width:46px;height:69px;object-fit:cover;border-radius:6px;background:var(--line)}
 .item .grow{flex:1;min-width:180px}.item small{color:var(--muted)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 4px 3px 12px;font-size:14px}
-progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;margin:40px auto}.login ol{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:14px}.login code{background:var(--bg);padding:1px 5px;border-radius:4px}.ok{color:#2a8a5b}
+progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;margin:40px auto}.login ol{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:14px}.login code{background:var(--bg);padding:1px 5px;border-radius:4px}.ok{color:#2a8a5b}.erow{display:grid;grid-template-columns:64px 1fr 1.4fr 1.2fr auto;gap:8px;align-items:center}@media(max-width:700px){.erow{grid-template-columns:64px 1fr auto}.erow input:nth-child(3),.erow input:nth-child(4){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -57,6 +57,13 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
       <label>или ссылка на постер<input type="text" id="poster" placeholder="https://… или posters/имя.jpg"></label>
       <label id="lvid">Ссылка на фильм <span class="hint">(ссылка на VK Видео из адресной строки, например vk.com/video-123_456, или прямая ссылка на MP4)</span><input type="text" id="video" placeholder="https://vk.com/video-123_456"></label>
       <label id="ldub">Ссылка на дорожку дубляжа <span class="hint">(необязательно: MP3/M4A той же длительности, что и фильм, либо ссылка на VK Видео с дубляжом)</span><input type="text" id="dub" placeholder="https://…/dub.mp3"></label>
+      <div id="leps" hidden><b style="font-size:14px">Серии</b> <span class="hint">сезон, название, ссылка на видео (VK или MP4), ссылка на дубляж (необязательно)</span>
+        <div id="erows" style="display:grid;gap:8px;margin-top:8px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" type="button" id="addep">Добавить серию</button></div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Вставить весь сезон списком</summary>
+          <label style="margin-top:8px">Список серий <span class="hint">(по одной строке: просто ссылка, либо «Название | ссылка | ссылка на дубляж»)</span><textarea id="bulk" rows="6" placeholder="https://vk.com/video-1_2&#10;Финал | https://vk.com/video-1_3 | https://vk.com/video-1_4"></textarea></label>
+          <div style="display:flex;gap:8px;align-items:end;margin-top:8px"><label style="width:110px">Сезон<input type="number" id="bulkSeason" min="1" value="1"></label><button class="btn sm" type="button" id="bulkAdd">Добавить из списка</button></div>
+        </details></div>
       <div><b style="font-size:14px">Трейлеры</b> <span class="hint">ссылки на VK Видео или прямые ссылки на MP4, можно несколько</span>
         <div id="trows" style="display:grid;gap:8px;margin-top:8px"></div>
         <button class="btn sm" type="button" id="addtr" style="margin-top:8px">Добавить трейлер</button></div>
@@ -140,21 +147,31 @@ function list(){
     if(!confirm('Удалить «'+f.title+'» из каталога?'))return;b.disabled=true;
     try{films=await mutate('data/films.json',[],a=>a.filter(x=>x.id!==f.id),'Удалить: '+f.title);if(/^posters\//.test(f.poster||''))dropFile(f.poster);list()}catch(x){alert(x.message);b.disabled=false}});
 }
-function toggleUp(){const u=$('upc').checked;$('lrel').hidden=!u;$('lvid').hidden=u;$('ldub').hidden=u}
-$('upc').onchange=toggleUp;
+function toggleUp(){const u=$('upc').checked,s=$('type').value==='serial';$('lrel').hidden=!u;$('lvid').hidden=u||s;$('ldub').hidden=u||s;$('leps').hidden=u||!s}
+$('upc').onchange=toggleUp;$('type').onchange=toggleUp;
+function addEp(e){e=e||{};const r=document.createElement('div');r.className='erow';
+  r.innerHTML='<input type="number" min="1" placeholder="Сезон" aria-label="Сезон"><input type="text" placeholder="Название серии" maxlength="100" aria-label="Название серии"><input type="text" placeholder="Ссылка на видео" aria-label="Ссылка на серию"><input type="text" placeholder="Ссылка на дубляж" aria-label="Ссылка на дубляж"><button class="btn sm" type="button" aria-label="Убрать">×</button>';
+  const i=r.querySelectorAll('input');i[0].value=e.season||'';i[1].value=e.title||'';i[2].value=e.video||'';i[3].value=e.dub||'';
+  r.querySelector('button').onclick=()=>r.remove();$('erows').appendChild(r)}
+$('addep').onclick=()=>addEp({season:$('erows').lastElementChild?$('erows').lastElementChild.querySelector('input').value:1});
+$('bulkAdd').onclick=()=>{const sn=parseInt($('bulkSeason').value)||1;
+  $('bulk').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{const p=l.split('|').map(x=>x.trim());
+    const e=/^https?:\/\//i.test(p[0])?{video:p[0],dub:p[1]}:{title:p[0],video:p[1],dub:p[2]};addEp({season:sn,...e})});$('bulk').value=''};
 function addRow(t){const r=document.createElement('div');r.className='trow';
   r.innerHTML='<input type="text" placeholder="Ссылка на видео трейлера" aria-label="Ссылка на трейлер"><input type="text" placeholder="Название трейлера" maxlength="80" aria-label="Название трейлера"><button class="btn sm" type="button" aria-label="Убрать">×</button>';
   const i=r.querySelectorAll('input');if(t){i[0].value=t.url||'';i[1].value=t.title||''}
   r.querySelector('button').onclick=()=>r.remove();$('trows').appendChild(r)}
 $('addtr').onclick=()=>addRow();
-function reset(){editId=null;newId=rid(5);$('form').reset();$('trows').innerHTML='';$('ftitle').textContent='Добавить фильм';$('cancel').hidden=true;$('err').textContent='';toggleUp()}
+function reset(){editId=null;newId=rid(5);$('form').reset();$('trows').innerHTML='';$('erows').innerHTML='';$('ftitle').textContent='Добавить фильм';$('cancel').hidden=true;$('err').textContent='';toggleUp()}
 function edit(f){reset();editId=f.id;$('ftitle').textContent='Изменить: '+f.title;$('cancel').hidden=false;
   TXT.forEach(k=>{$(k).value=k==='genres'?(f.genres||[]).join(', '):(f[k]||'')});CHK.forEach(k=>$(k).checked=!!f[k]);$('upc').checked=!!f.upcoming;toggleUp();
-  (f.trailers||[]).forEach(addRow);scrollTo({top:0,behavior:'smooth'})}
+  (f.episodes||[]).forEach(addEp);(f.trailers||[]).forEach(addRow);scrollTo({top:0,behavior:'smooth'})}
 $('cancel').onclick=reset;
 $('form').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
   const v=k=>$(k).value.trim(),up=$('upc').checked,id=editId||newId;
-  if(!up&&!v('video')){$('err').textContent='Укажите ссылку на фильм (или отметьте, что он ещё не вышел)';return}
+  const ser=v('type')==='serial',episodes=ser&&!up?[...document.querySelectorAll('#erows .erow')].map(r=>{const i=r.querySelectorAll('input'),vid=i[2].value.trim();return vid?{id:rid(4),season:parseInt(i[0].value)||1,title:i[1].value.trim().slice(0,100),video:vid,dub:i[3].value.trim()||null}:null}).filter(Boolean):[];
+  if(!up&&!ser&&!v('video')){$('err').textContent='Укажите ссылку на фильм (или отметьте, что он ещё не вышел)';return}
+  if(!up&&ser&&!episodes.length){$('err').textContent='Добавьте хотя бы одну серию со ссылкой (или отметьте, что сериал ещё не вышел)';return}
   $('save').disabled=true;$('err').textContent='Сохраняю…';
   try{
     let poster=v('poster');const pf=$('posterFile').files[0];if(pf)poster=await uploadPoster(pf,id);
@@ -162,7 +179,7 @@ $('form').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
     const t={title:v('title').slice(0,100),desc:v('desc').slice(0,1500),year:v('year').slice(0,4),release:up?v('release').slice(0,10):'',upcoming:up,type:v('type'),
       genres:v('genres').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),director:v('director').slice(0,150),actors:v('actors').slice(0,500),
       country:v('country').slice(0,60),rating:Math.max(0,Math.min(100,parseInt(v('rating'))||0)),featured:$('featured').checked,ours:$('ours').checked,doom:$('doom').checked,
-      poster:poster||null,video:up?(v('video')||null):v('video'),dub:up?(v('dub')||null):(v('dub')||null),trailers};
+      poster:poster||null,video:ser?null:(v('video')||null),dub:ser?null:(v('dub')||null),episodes,trailers};
     films=await mutate('data/films.json',[],a=>{const i=a.findIndex(x=>x.id===id);if(i<0)a.push({id,...t,created:Date.now()});else a[i]={...a[i],...t};return a},(editId?'Изменить: ':'Добавить: ')+t.title);
     films.sort((a,b)=>(b.created||0)-(a.created||0));list();reset();$('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
   catch(x){$('err').textContent=x.message}
