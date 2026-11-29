@@ -54,6 +54,8 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .cd .cdt{font:600 14px var(--body);letter-spacing:.06em;text-transform:uppercase;color:#a9e3c6;margin-bottom:10px}
 .cdg{display:flex;justify-content:center;align-items:flex-start;gap:clamp(6px,2vw,16px)}
 .cdg>div{min-width:56px}.cdg b{display:block;font:700 clamp(30px,7vw,52px)/1 var(--head);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.cd{padding:14px 10px 12px}.cdg{gap:2px}.cdg>div{min-width:0;flex:1 1 0}.cdg span{font-size:11px}.cdg i{font-size:22px;margin-top:4px}.cdg b{font-size:clamp(24px,8vw,34px)}}
+.cdn{margin:14px 0 0;font-size:15px;color:#d4f1e3}.cdn a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#1f8a55;text-decoration-thickness:2px}.cdn a:hover{color:#a9e3c6}
 .cdg span{display:block;font-size:13px;color:#a9e3c6;margin-top:6px}.cdg i{font:700 clamp(26px,6vw,44px)/1 var(--head);font-style:normal;color:#1f8a55}
 .seasons{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}.src .stab{border-radius:8px;font-weight:700}
 .src button{font:600 14px var(--body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:99px;cursor:pointer}
@@ -165,8 +167,8 @@ function startCd(f){
     const set=(k,n,w)=>{$('cd'+k).textContent=String(n).padStart(2,'0');$('cd'+k+'l').textContent=pl(n,w)};
     set('M',p.m,['месяц','месяца','месяцев']);set('D',p.d,['день','дня','дней']);set('H',p.h,['час','часа','часов']);set('I',p.i,['минута','минуты','минут']);set('S',p.s,['секунда','секунды','секунд'])};
   tick();cdT=setInterval(tick,1000)}
-const cdHtml=f=>f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">До премьеры</div><div class="cdg">
-  <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div><i>:</i><div><b id="cdS">00</b><span id="cdSl"></span></div></div></div>`:'';
+const cdHtml=f=>f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">Doomsday is coming</div><div class="cdg">
+  <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div><i>:</i><div><b id="cdS">00</b><span id="cdSl"></span></div></div><p class="cdn">А пока посмотрите <a href="#/doom">подготовку к Судному Дню</a></p></div>`:'';
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
   $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${cdHtml(f)}${playerHtml}<div class="src" id="src"></div>
