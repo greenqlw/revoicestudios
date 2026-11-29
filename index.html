@@ -76,8 +76,12 @@ let films=[],S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
 const info=f=>{const d=f.release?new Date(f.release+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';return f.upcoming?(d?'Выход '+d:'Скоро на экранах'):f.year};
 const poster=f=>f.poster?`<img src="${esc(f.poster)}" alt="Постер: ${esc(f.title)}" loading="lazy">`:`<div class="ph" style="background:linear-gradient(160deg,${grads[parseInt(f.id.slice(0,2),16)%5]})">${esc(f.title)}</div>`;
 
+const direct=u=>{if(!u)return u;u=String(u).trim();let m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)||u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/);
+  if(m)return'https://drive.google.com/uc?export=download&id='+m[1];
+  if(/^https?:\/\/(www\.)?dropbox\.com\//.test(u))return u.replace(/^https?:\/\/(www\.)?dropbox\.com/,'https://dl.dropboxusercontent.com').replace(/[?&]dl=0/,'');
+  m=u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);if(m)return`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`;return u};
 const prep=f=>({genres:[],trailers:[],type:'film',director:'',actors:'',country:'',rating:0,...f,id:String(f.id||''),
-  video:f.upcoming?null:(f.video||null),dub:f.upcoming?null:(f.dub||null),trailers:(f.trailers||[]).filter(t=>t&&t.url)});
+  video:f.upcoming?null:(direct(f.video)||null),dub:f.upcoming?null:(direct(f.dub)||null),poster:direct(f.poster)||null,trailers:(f.trailers||[]).filter(t=>t&&t.url).map(t=>({...t,url:direct(t.url)}))});
 async function boot(){
   const get=(u,d)=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():d).catch(()=>d);
   [films,S]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{})]);
@@ -167,7 +171,7 @@ function mount(f){
   v.onplaying=()=>{if(dubOn()){syncA(true);a.play().catch(()=>{})}};v.onseeked=()=>syncA(true);v.onratechange=()=>syncA();
   v.ontimeupdate=()=>{if(v.duration&&!seeking)$('seek').value=Math.round(v.currentTime/v.duration*1000);$('time').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);syncA()};
   v.onloadedmetadata=()=>{$('time').textContent='0:00 / '+fmt(v.duration)};
-  v.onerror=()=>{$('empty').textContent='Браузер не смог открыть этот файл. Нужен MP4 (H.264 + AAC) или WebM.'};
+  v.onerror=()=>{$('empty').textContent='Браузер не смог открыть файл. Нужна прямая ссылка на MP4 (H.264 + AAC) или WebM. Для Google Drive: доступ «Все, у кого есть ссылка», файл небольшой (большие Drive не отдаёт для плеера).'};
   $('pp').onclick=toggle;$('big').onclick=toggle;
   $('back').onclick=()=>v.currentTime=Math.max(0,v.currentTime-10);$('fwd').onclick=()=>v.currentTime=Math.min(v.duration||0,v.currentTime+10);
   $('seek').oninput=function(){seeking=true;if(v.duration)v.currentTime=this.value/1000*v.duration};$('seek').onchange=()=>seeking=false;
