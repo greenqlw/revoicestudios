@@ -625,5 +625,33 @@
    }
   ],
   "created": 1795976836007
+ },
+ {
+  "id": "596feeadcb",
+  "title": "Список дел Питера (2019 / Peter's To-Do List",
+  "desc": "Накануне отъезда в Европу Питер Паркер говорит Неду Лидсу, что ему нужно сделать несколько дел, прежде чем они уедут.",
+  "year": "2019",
+  "release": "",
+  "upcoming": false,
+  "type": "film",
+  "genres": [
+   "короткометражка",
+   "фантастика",
+   "боевик",
+   "приключения"
+  ],
+  "director": "Джон Уоттс",
+  "actors": "Том Холланд, Джейкоб Баталон, Хемки Мадера и др",
+  "country": "США",
+  "rating": 70,
+  "featured": false,
+  "ours": true,
+  "doom": false,
+  "poster": "posters/596feeadcb-e78c3a.jpg",
+  "video": "https://vkvideo.ru/video-240893184_456239030",
+  "dub": null,
+  "episodes": [],
+  "trailers": [],
+  "created": 1796060692527
  }
 ]
