@@ -170,8 +170,7 @@ function startCd(f){
     const set=(k,n,w)=>{$('cd'+k).textContent=String(n).padStart(2,'0');$('cd'+k+'l').textContent=pl(n,w)};
     set('M',p.m,['месяц','месяца','месяцев']);set('D',p.d,['день','дня','дней']);set('H',p.h,['час','часа','часов']);set('I',p.i,['минута','минуты','минут']);set('S',p.s,['секунда','секунды','секунд'])};
   tick();cdT=setInterval(tick,1000)}
-const CD_ID='e797e32a86'; // отсчёт «Doomsday is coming» — только для «Мстители: Судный День»
-const cdHtml=f=>f.id===CD_ID&&f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">Doomsday is coming</div><div class="cdg">
+const cdHtml=f=>f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">Doomsday is coming</div><div class="cdg">
   <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div><i>:</i><div><b id="cdS">00</b><span id="cdSl"></span></div></div><p class="cdn">А пока посмотрите <a href="#/doom">подготовку к Судному Дню</a></p></div>`:'';
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
