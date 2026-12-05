@@ -39,19 +39,19 @@
   "episodes": [],
   "trailers": [
    {
-    "id": "fe7a8a4b",
-    "title": "https://vkvideo.ru/video-240893184_456239027",
-    "url": "Первый"
+    "id": "5660aa30",
+    "title": "Первый",
+    "url": "https://vkvideo.ru/video-240893184_456239027"
    },
    {
-    "id": "e6d75549",
-    "title": "https://vkvideo.ru/video-240893184_456239028",
-    "url": "Второй"
+    "id": "3c53d497",
+    "title": "Второй",
+    "url": "https://vkvideo.ru/video-240893184_456239028"
    },
    {
-    "id": "72c12af8",
-    "title": "https://vkvideo.ru/video-240893184_456239029",
-    "url": "Финальный"
+    "id": "6379de98",
+    "title": "Финальный",
+    "url": "https://vkvideo.ru/video-240893184_456239029"
    }
   ]
  },
