@@ -37,7 +37,23 @@
   "video": null,
   "dub": null,
   "episodes": [],
-  "trailers": []
+  "trailers": [
+   {
+    "id": "fe7a8a4b",
+    "title": "https://vkvideo.ru/video-240893184_456239027",
+    "url": "Первый"
+   },
+   {
+    "id": "e6d75549",
+    "title": "https://vkvideo.ru/video-240893184_456239028",
+    "url": "Второй"
+   },
+   {
+    "id": "72c12af8",
+    "title": "https://vkvideo.ru/video-240893184_456239029",
+    "url": "Финальный"
+   }
+  ]
  },
  {
   "id": "97f57e45c3",
