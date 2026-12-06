@@ -71,10 +71,14 @@ footer a{color:var(--muted)}
 @media(max-width:640px){.aprof{grid-template-columns:1fr}.aprof .pic{max-width:200px}}
 .en{color:var(--muted);margin:-8px 0 14px}
 h2.sub{font:700 20px/1.2 var(--head);margin:28px 0 14px}
-ul.fls{padding:0;margin:0;list-style:none}.fl{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;margin:0 0 10px}
-.fth{display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--line)}.fth img{width:100%;height:100%;object-fit:cover;display:block}.fth .ph{font-size:8px;padding:4px}
-.fl small{display:block;color:var(--muted)}.fl a{color:inherit;text-decoration:none}.fl a:hover{color:var(--rec)}
-.facts dd a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--rec);text-decoration-thickness:2px;text-underline-offset:3px}.facts dd a:hover{color:var(--rec)}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 14px}.fhead h2.sub{margin:0}
+.fnav{display:flex;gap:8px}.fnav button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 20px/1 var(--body);cursor:pointer}.fnav button:hover{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
+@media(hover:none){.fnav{display:none}}
+ul.fls{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:0 0 12px;margin:0;list-style:none;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.fl{flex:0 0 140px;scroll-snap-align:start;margin:0}
+.fth{display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--line);margin-bottom:8px}.fth img{width:100%;height:100%;object-fit:cover;display:block}.fth.no{display:flex;align-items:flex-end;padding:10px;font:600 14px/1.25 var(--body);color:var(--muted);border:1.5px dashed var(--line);background:transparent}
+.fl b{display:block;font:600 14px/1.3 var(--body)}.fl small{display:block;color:var(--muted);margin-top:2px}.fl a{color:inherit;text-decoration:none}.fl a:hover{color:var(--rec)}
+.facts dd a{background:#14573a;color:#fff;text-decoration:none;font-weight:600;padding:1px 9px;border-radius:99px;white-space:nowrap}.facts dd a:hover{background:#1a6b45}
 </style>
 </head>
 <body>
@@ -209,10 +213,10 @@ function actorsList(q){
 function actorPage(a){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
   const fl=(a.films||[]).map(x=>{const f=x.filmId&&films.find(z=>z.id===x.filmId),t=x.title||(f?shortTitle(f.title):'');if(!t)return '';
-    return `<li class="fl">${f?`<a class="fth" href="#/film/${esc(f.id)}">${poster(f)}</a>`:'<span class="fth"></span>'}<div><b>${f?`<a href="#/film/${esc(f.id)}">${esc(t)}</a>`:esc(t)}</b>${x.role?`<small>${esc(x.role)}</small>`:''}</div></li>`}).join('');
+    return `<li class="fl">${f?`<a class="fth" href="#/film/${esc(f.id)}">${poster(f)}</a>`:`<span class="fth no">${esc(t)}</span>`}<b>${f?`<a href="#/film/${esc(f.id)}">${esc(t)}</a>`:esc(t)}</b>${x.role?`<small>${esc(x.role)}</small>`:''}</li>`}).join('');
   $('main').innerHTML=`<a class="back" href="#/actors">← Все актёры</a><div class="aprof"><div class="pic">${photo(a)}</div><div><h1>${esc(a.name)}</h1>${a.nameEn?`<p class="en">${esc(a.nameEn)}</p>`:''}
     <dl class="facts">${row('Дата рождения',a.born)}${row('Страна',a.country)}</dl>${a.bio?`<p class="descr">${nl(a.bio)}</p>`:''}</div></div>
-    ${fl?`<h2 class="sub">Фильмография</h2><ul class="fls">${fl}</ul>`:''}`;
+    ${fl?`<div class="fhead"><h2 class="sub">Фильмография</h2><div class="fnav"><button type="button" aria-label="Назад" onclick="$('fls').scrollBy({left:-300,behavior:'smooth'})">‹</button><button type="button" aria-label="Вперёд" onclick="$('fls').scrollBy({left:300,behavior:'smooth'})">›</button></div></div><ul class="fls" id="fls">${fl}</ul>`:''}`;
   document.title=a.name+' — RE:Voice Studio';$('side').innerHTML='';scrollTo(0,0);
 }
 function filmPage(f){
