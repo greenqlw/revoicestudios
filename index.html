@@ -79,6 +79,11 @@ ul.fls{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;-webki
 .fth{display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--line);margin-bottom:8px}.fth img{width:100%;height:100%;object-fit:cover;display:block}.fth.no{display:flex;align-items:flex-end;padding:10px;font:600 14px/1.25 var(--body);color:var(--muted);border:1.5px dashed var(--line);background:transparent}
 .fl b{display:block;font:600 14px/1.3 var(--body)}.fl small{display:block;color:var(--muted);margin-top:2px}.fl a{color:inherit;text-decoration:none}.fl a:hover{color:var(--rec)}
 .facts dd a{background:#14573a;color:#fff;text-decoration:none;font-weight:600;padding:1px 9px;border-radius:99px;white-space:nowrap}.facts dd a:hover{background:#1a6b45}
+.dban{display:block;text-decoration:none;color:#fff;border:1px solid #1f8a55;border-radius:14px;padding:22px 24px;margin:0 0 20px;background:linear-gradient(100deg,rgba(10,42,30,.94),rgba(20,87,58,.6)),var(--b,none) center/cover,#14573a}
+.dban:hover{filter:brightness(1.12)}.dban .dk{display:block;font:600 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#a9e3c6}
+.dban b{display:block;font:700 clamp(20px,3vw,28px)/1.2 var(--head);margin:6px 0 8px}.dban i{font-style:normal;color:#d4f1e3}
+.glass{background:rgba(18,39,45,.8);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:8px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.glass p{margin:0}
+body.bgd::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(7,20,24,.68),rgba(7,20,24,.9)),var(--bgimg) center/cover no-repeat}
 </style>
 </head>
 <body>
@@ -97,7 +102,7 @@ const nl=s=>esc(s).replace(/\n/g,'<br>'),safe=u=>/^https?:\/\//i.test(u||'')?u:'
 const fmt=t=>{t=isFinite(t)?t:0;const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const grads=['#1f8a55,#0b2e22','#1f6f78,#0f2a31','#2a7a4b,#10392a','#3a8f6a,#12382c','#2a8a5b,#0f3a2c'],PER=10;
 const TYPES={film:'Фильм',serial:'Сериал',cartoon:'Мультфильм',anime:'Аниме'};
-let films=[],cast=[],S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
+let films=[],cast=[],dpage={},S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
 const info=f=>{const d=f.release?new Date(f.release+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';return f.upcoming?(d?'Выход '+d:'Скоро на экранах'):f.year};
 const poster=f=>f.poster?`<img src="${esc(f.poster)}" alt="Постер: ${esc(f.title)}" loading="lazy">`:`<div class="ph" style="background:linear-gradient(160deg,${grads[parseInt(f.id.slice(0,2),16)%5]})">${esc(f.title)}</div>`;
 
@@ -114,8 +119,10 @@ const prep=f=>({episodes:[],genres:[],trailers:[],type:'film',director:'',actors
   video:f.upcoming?null:(direct(f.video)||null),dub:f.upcoming||vkEmbed(f.dub)?null:(direct(f.dub)||null),dubVk:f.upcoming?null:vkEmbed(f.dub),poster:direct(f.poster)||null,episodes:f.upcoming?[]:(f.episodes||[]).filter(e=>e&&e.video).map(prepEp),trailers:(f.trailers||[]).filter(t=>t&&t.url).map(t=>({...t,url:direct(t.url)}))});
 async function boot(){
   const get=(u,d)=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():d).catch(()=>d);
-  [films,S,cast]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{}),get('data/actors.json',[])]);
+  [films,S,cast,dpage]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{}),get('data/actors.json',[]),get('data/doom.json',{})]);
   cast=(Array.isArray(cast)?cast:[]).map(a=>({films:[],aliases:'',...a,id:String(a.id||''),photo:direct(a.photo)||null}));
+  dpage={title:'',text:'',characters:[],...(dpage&&typeof dpage==='object'&&!Array.isArray(dpage)?dpage:{})};dpage.bg=direct(dpage.bg)||null;
+  dpage.characters=(Array.isArray(dpage.characters)?dpage.characters:[]).map(c=>({...c,id:String(c.id||''),name:c.name||'',photo:direct(c.photo)||null}));
   films=(Array.isArray(films)?films:[]).map(prep).sort((a,b)=>(b.created||0)-(a.created||0));
   const L=[['Telegram',S.telegram],['ВКонтакте',S.vk],['YouTube',S.youtube]].filter(x=>safe(x[1]));
   $('foot').innerHTML=((L.length||safe(S.donate))?'<div class="soc">'+L.map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join('')+(safe(S.donate)?`<a class="btn rec sm" href="${esc(S.donate)}" target="_blank" rel="noopener">Поддержать студию</a>`:'')+'</div>':'')+
@@ -129,12 +136,14 @@ function stopPlayer(){[v,a].forEach(m=>{if(m){m.pause();m.removeAttribute('src')
 let cdT=null;
 function route(){
   clearInterval(cdT);stopPlayer();const {path,q}=parse();document.title='RE:Voice Studio — студия дубляжа';
-  document.querySelectorAll('#nav a').forEach(x=>x.toggleAttribute('aria-current',x.getAttribute('href')==='#'+path));
+  document.body.classList.remove('bgd');document.body.style.removeProperty('--bgimg');
+  document.querySelectorAll('#nav a').forEach(x=>x.toggleAttribute('aria-current',x.getAttribute('href')==='#'+path||(x.getAttribute('href')==='#/doom'&&path.indexOf('/doomsday')===0)));
   let m=path.match(/^\/film\/(\w+)/);
   if(m){const f=films.find(x=>x.id===m[1]);if(f)return filmPage(f);$('main').innerHTML='<div class="none">Фильм не найден.</div>';return side()}
   m=path.match(/^\/p\/(\w+)/);if(m)return page(m[1]);
   m=path.match(/^\/actor\/(\w+)/);
   if(m){const a=cast.find(x=>x.id===m[1]);if(a)return actorPage(a);$('main').innerHTML='<div class="none">Актёр не найден.</div>';$('side').innerHTML='';return}
+  m=path.match(/^\/doomsday(?:\/(\w+))?$/);if(m)return m[1]?doomChar(m[1]):doomPage();
   if(path==='/actors')return actorsList(q);
   list(path,q);scrollTo(0,0);
 }
@@ -151,7 +160,7 @@ function list(path,q){
   if(g)r=r.filter(f=>f.genres.includes(g));if(y)r=r.filter(f=>f.year===y);if(c)r=r.filter(f=>f.country===c);
   if(s)r=r.filter(f=>(f.title+' '+f.actors+' '+f.director).toLowerCase().includes(s));
   const p=Math.max(1,+q.get('page')||1),n=Math.ceil(r.length/PER)||1,flt=[g,y,c,q.get('q')].filter(Boolean).join(', ');
-  $('main').innerHTML=`<h1>${esc(T[path]||'Каталог')}${flt?': '+esc(flt):''}</h1>`+(r.length?r.slice((p-1)*PER,p*PER).map(card).join(''):'<div class="none">Ничего не найдено.</div>')+pager(path,q,p,n);
+  $('main').innerHTML=`<h1>${esc(T[path]||'Каталог')}${flt?': '+esc(flt):''}</h1>`+(path==='/doom'?dbanner():'')+(r.length?r.slice((p-1)*PER,p*PER).map(card).join(''):'<div class="none">Ничего не найдено.</div>')+pager(path,q,p,n);
   side();
 }
 const pool=()=>{const {path}=parse(),m=path.match(/^\/film\/(\w+)/),c=m&&films.find(x=>x.id===m[1]),d=path==='/doom'||(c&&c.doom);return films.filter(x=>!!x.doom===!!d)};
@@ -218,6 +227,27 @@ function actorPage(a){
     <dl class="facts">${row('Дата рождения',a.born)}${row('Страна',a.country)}</dl>${a.bio?`<p class="descr">${nl(a.bio)}</p>`:''}</div></div>
     ${fl?`<div class="fhead"><h2 class="sub">Фильмография</h2><div class="fnav"><button type="button" aria-label="Назад" onclick="$('fls').scrollBy({left:-300,behavior:'smooth'})">‹</button><button type="button" aria-label="Вперёд" onclick="$('fls').scrollBy({left:300,behavior:'smooth'})">›</button></div></div><ul class="fls" id="fls">${fl}</ul>`:''}`;
   document.title=a.name+' — RE:Voice Studio';$('side').innerHTML='';scrollTo(0,0);
+}
+const dTitle=()=>dpage.title||'Мстители: Судный День',dOn=()=>!!(dpage.text||dpage.bg||dpage.characters.length);
+const dbanner=()=>dOn()?`<a class="dban" href="#/doomsday"${dpage.bg?` style="--b:url(${esc(JSON.stringify(dpage.bg))})"`:''}><span class="dk">Подробнее</span><b>про «${esc(dTitle())}»</b><i>Сюжет, персонажи и актёры →</i></a>`:'';
+const actorOf=c=>cast.find(a=>a.id===c.actorId),actorLabel=c=>c.actorName||(actorOf(c)||{}).name||'';
+function setBg(){if(!dpage.bg)return;document.body.style.setProperty('--bgimg','url('+JSON.stringify(dpage.bg)+')');document.body.classList.add('bgd')}
+const dcard=c=>`<a class="ac" href="#/doomsday/${esc(c.id)}"><span class="pic">${photo(c)}</span><b>${esc(c.name)}</b>${actorLabel(c)?`<small>${esc(actorLabel(c))}</small>`:''}</a>`;
+function doomPage(){
+  const cs=dpage.characters.map(dcard).join('');setBg();document.title=dTitle()+' — подробнее — RE:Voice Studio';
+  $('main').innerHTML=`<a class="back" href="#/doom">← Подготовка к Судному Дню</a><h1>${esc(dTitle())}</h1>`+(dpage.text?`<div class="glass"><p class="descr">${nl(dpage.text)}</p></div>`:'')+
+    (cs?`<h2 class="sub">Персонажи</h2><div class="agrid">${cs}</div>`:'')+(!dpage.text&&!cs?'<div class="none">Страница пока не заполнена.</div>':'');
+  $('side').innerHTML='';scrollTo(0,0);
+}
+function doomChar(id){
+  const c=dpage.characters.find(x=>x.id===id);setBg();$('side').innerHTML='';
+  if(!c){$('main').innerHTML=`<a class="back" href="#/doomsday">← ${esc(dTitle())}</a><div class="none">Персонаж не найден.</div>`;return}
+  const a=actorOf(c),lab=actorLabel(c),others=dpage.characters.filter(x=>x.id!==id).map(dcard).join('');
+  document.title=c.name+' — '+dTitle()+' — RE:Voice Studio';
+  $('main').innerHTML=`<a class="back" href="#/doomsday">← ${esc(dTitle())}</a><div class="aprof"><div class="pic">${photo(c)}</div><div><h1>${esc(c.name)}</h1>`+
+    (lab?`<dl class="facts"><dt>Играет</dt><dd>${a?`<a href="#/actor/${esc(a.id)}">${esc(lab)}</a>`:esc(lab)}</dd></dl>`:'')+(c.bio?`<div class="glass"><p class="descr">${nl(c.bio)}</p></div>`:'')+`</div></div>`+
+    (others?`<h2 class="sub">Другие персонажи</h2><div class="agrid">${others}</div>`:'');
+  scrollTo(0,0);
 }
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
