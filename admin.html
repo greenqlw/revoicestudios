@@ -94,6 +94,21 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
   </div>
   <div class="box"><h2 class="t">Актёры</h2><div id="a_list"></div></div>
   <div class="box">
+    <h2 class="t">Страница «Подробнее про Судный День»</h2>
+    <p class="hint" style="margin:-8px 0 16px">Эта страница открывается по баннеру сверху на вкладке «Подготовка к Судному Дню». Баннер появится, как только вы заполните здесь хотя бы что-то.</p>
+    <form class="f" id="dform">
+      <label>Название фильма <span class="hint">(показывается в баннере и в заголовке страницы)</span><input type="text" id="d_title" maxlength="100" placeholder="Мстители: Судный День"></label>
+      <label>Текст о фильме<textarea id="d_text" rows="8" maxlength="20000"></textarea></label>
+      <label>Фон страницы: загрузить картинку <span class="hint">(JPG, PNG или WebP, лучше широкая, до 8 МБ; на сайте поверх неё ляжет лёгкое затемнение, чтобы текст читался)</span><input type="file" id="d_bgFile" accept="image/*"></label>
+      <label>или ссылка на фон <span class="hint">(чтобы убрать фон, очистите это поле)</span><input type="text" id="d_bg" placeholder="https://… или posters/имя.jpg"></label>
+      <div><b style="font-size:14px">Персонажи</b> <span class="hint">у каждого своя страница с постером и информацией; порядок можно менять стрелками</span>
+        <div id="d_rows" style="display:grid;gap:12px;margin-top:8px"></div>
+        <button class="btn rec sm" type="button" id="d_add" style="margin-top:8px">+ Добавить персонажа</button></div>
+      <p class="err" id="d_err" role="alert"></p>
+      <div><button class="btn rec" id="d_save">Сохранить страницу</button></div>
+    </form>
+  </div>
+  <div class="box">
     <h2 class="t">Страницы и ссылки</h2>
     <form class="f" id="sform">
       <label>О нас <span class="hint">(показывается в разделе «О нас»)</span><textarea id="s_about" rows="3"></textarea></label>
@@ -111,7 +126,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
 </main>
 </div>
 <script>
-const $=i=>document.getElementById(i);let films=[],cast=[],editId=null,newId=null,aEditId=null,aNewId=null;
+const $=i=>document.getElementById(i);let films=[],cast=[],dpage={},editId=null,newId=null,aEditId=null,aNewId=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TXT=['title','desc','director','year','actors','type','country','rating','genres','release','poster','video','dub'],CHK=['ours','featured','doom'],SK=['about','team','contacts','email','telegram','vk','youtube','donate'];
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -158,7 +173,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';
 $('out').onclick=logout;
 
 /* --- каталог --- */
-async function load(){films=(await readJson('data/films.json',[])).data;films.sort((a,b)=>(b.created||0)-(a.created||0));cast=(await readJson('data/actors.json',[])).data;list();listA()}
+async function load(){films=(await readJson('data/films.json',[])).data;films.sort((a,b)=>(b.created||0)-(a.created||0));cast=(await readJson('data/actors.json',[])).data;dpage=(await readJson('data/doom.json',{})).data||{};list();listA();fillD()}
 function list(){
   $('list').innerHTML=films.length?films.map(f=>`<div class="item">${f.poster?`<img src="${esc(f.poster)}" alt="">`:'<div class="ph"></div>'}
     <div class="grow"><b>${esc(f.title)}</b><br><small>${f.upcoming?'Скоро':'Вышел'} · трейлеров: ${(f.trailers||[]).length}${f.dub?' · есть дубляж':''}${f.featured?' · рекомендуем':''}</small></div>
@@ -230,6 +245,7 @@ function listA(){
   A('list').innerHTML=L.length?L.map(a=>`<div class="item">${a.photo?`<img src="${esc(a.photo)}" alt="">`:'<div class="ph"></div>'}
     <div class="grow"><b>${esc(a.name)}</b><br><small>фильмов: ${(a.films||[]).length}, из них на сайте: ${(a.films||[]).filter(x=>x.filmId&&films.some(f=>f.id===x.filmId)).length}</small></div>
     <button class="btn sm" data-ea="${esc(a.id)}">Изменить</button><button class="btn sm" data-da="${esc(a.id)}">Удалить</button></div>`).join(''):'<p class="hint">Актёров пока нет.</p>';
+  document.querySelectorAll('.c-aid').forEach(sl=>{const cv=sl.value;sl.innerHTML=actorOpts(cv)});
   document.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>editA(cast.find(a=>a.id===b.dataset.ea)));
   document.querySelectorAll('[data-da]').forEach(b=>b.onclick=async()=>{const a=cast.find(x=>x.id===b.dataset.da);
     if(!confirm('Удалить актёра «'+a.name+'»?'))return;b.disabled=true;
@@ -250,6 +266,37 @@ $('aform').onsubmit=async e=>{e.preventDefault();A('err').textContent='';
     listA();resetA();A('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
   catch(x){A('err').textContent=x.message}
   A('save').disabled=false};
+/* --- страница «Подробнее про Судный День» --- */
+const D=k=>$('d_'+k);
+const actorOpts=sel=>'<option value="">— нет —</option>'+[...cast].sort((x,y)=>(x.name||'').localeCompare(y.name||'','ru')).map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+function addChar(c){c=c||{};const b=document.createElement('div');b.className='sblock cblock';b.dataset.id=c.id||rid(4);
+  b.innerHTML='<div class="shead"><b>Персонаж</b><button class="btn sm" type="button" data-up aria-label="Выше">↑</button><button class="btn sm" type="button" data-down aria-label="Ниже">↓</button><button class="btn sm" type="button" data-rm>Удалить</button></div>'+
+    '<label>Имя персонажа<input type="text" class="c-name" maxlength="100"></label>'+
+    '<label>Кто играет <span class="hint">(текстом, необязательно)</span><input type="text" class="c-actor" maxlength="100"></label>'+
+    '<label>Страница актёра на сайте <span class="hint">(если выбрать, имя актёра станет ссылкой на его страницу)</span><select class="c-aid">'+actorOpts(c.actorId)+'</select></label>'+
+    '<label>Информация о персонаже<textarea class="c-bio" rows="4" maxlength="5000"></textarea></label>'+
+    '<label>Постер: загрузить файл <span class="hint">(JPG, PNG или WebP, лучше 2:3)</span><input type="file" class="c-file" accept="image/*"></label>'+
+    '<label>или ссылка на постер<input type="text" class="c-photo" placeholder="https://… или posters/имя.jpg"></label>';
+  const g=k=>b.querySelector(k);g('.c-name').value=c.name||'';g('.c-actor').value=c.actorName||'';g('.c-bio').value=c.bio||'';g('.c-photo').value=c.photo||'';
+  g('[data-up]').onclick=()=>{const p=b.previousElementSibling;if(p)b.parentNode.insertBefore(b,p)};
+  g('[data-down]').onclick=()=>{const n=b.nextElementSibling;if(n)b.parentNode.insertBefore(n,b)};
+  g('[data-rm]').onclick=()=>{if(confirm('Удалить персонажа «'+(g('.c-name').value||'без имени')+'»? Изменение вступит в силу после «Сохранить страницу».'))b.remove()};
+  D('rows').appendChild(b)}
+D('add').onclick=()=>addChar();
+function fillD(){D('title').value=dpage.title||'';D('text').value=dpage.text||'';D('bg').value=dpage.bg||'';D('bgFile').value='';D('rows').innerHTML='';(dpage.characters||[]).forEach(addChar)}
+$('dform').onsubmit=async e=>{e.preventDefault();D('err').textContent='Сохраняю…';D('save').disabled=true;
+  try{
+    let bg=D('bg').value.trim();const bf=D('bgFile').files[0];if(bf)bg=await uploadPoster(bf,'doombg');
+    const chars=[];
+    for(const b of D('rows').querySelectorAll('.cblock')){
+      const g=k=>b.querySelector(k),name=g('.c-name').value.trim();if(!name)continue;
+      let photo=g('.c-photo').value.trim();const f=g('.c-file').files[0];if(f)photo=await uploadPoster(f,'c'+b.dataset.id);
+      chars.push({id:b.dataset.id,name:name.slice(0,100),actorName:g('.c-actor').value.trim().slice(0,100),actorId:g('.c-aid').value||null,bio:g('.c-bio').value.trim().slice(0,5000),photo:photo||null})}
+    const t={title:D('title').value.trim().slice(0,100),text:D('text').value.trim().slice(0,20000),bg:bg||null,characters:chars};
+    dpage=await mutate('data/doom.json',{},()=>t,'Обновить страницу «Судный День»');
+    fillD();D('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
+  catch(x){D('err').textContent=x.message}
+  D('save').disabled=false};
 reset();resetA();start();
 </script>
 </body>
