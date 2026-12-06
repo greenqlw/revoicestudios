@@ -65,13 +65,23 @@ h1{font-size:clamp(22px,3.4vw,34px);max-width:none;margin:12px 0 18px}
 .src button[aria-pressed=true]{background:var(--rec);border-color:var(--rec);color:var(--on-rec)}
 .soc{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.soc a{color:var(--ink)}
 footer a{color:var(--muted)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.ac{display:block;text-decoration:none;color:inherit}.ac .pic{margin-bottom:8px}.ac b{display:block;font:600 15px/1.3 var(--body)}.ac small{color:var(--muted)}.ac:hover b{color:var(--rec)}
+.aprof{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;margin-top:8px}.aprof h1{margin-top:0}
+@media(max-width:640px){.aprof{grid-template-columns:1fr}.aprof .pic{max-width:200px}}
+.en{color:var(--muted);margin:-8px 0 14px}
+h2.sub{font:700 20px/1.2 var(--head);margin:28px 0 14px}
+ul.fls{padding:0;margin:0;list-style:none}.fl{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;margin:0 0 10px}
+.fth{display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--line)}.fth img{width:100%;height:100%;object-fit:cover;display:block}.fth .ph{font-size:8px;padding:4px}
+.fl small{display:block;color:var(--muted)}.fl a{color:inherit;text-decoration:none}.fl a:hover{color:var(--rec)}
+.facts dd a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--rec);text-decoration-thickness:2px;text-underline-offset:3px}.facts dd a:hover{color:var(--rec)}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="logo" href="#/"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>RE:Voice Studio</a>
-  <nav class="main" id="nav"><a href="#/">Главная</a><a href="#/film">Фильмы</a><a href="#/serial">Сериалы</a><a href="#/dub">Наш дубляж</a><a href="#/doom" class="hl">Подготовка к Судному Дню</a><a href="#/p/contacts">Контакты</a><a href="#/p/team">Наша команда</a></nav>
+  <nav class="main" id="nav"><a href="#/">Главная</a><a href="#/film">Фильмы</a><a href="#/serial">Сериалы</a><a href="#/actors">Актёры</a><a href="#/dub">Наш дубляж</a><a href="#/doom" class="hl">Подготовка к Судному Дню</a><a href="#/p/contacts">Контакты</a><a href="#/p/team">Наша команда</a></nav>
   <form class="search" id="sf" role="search"><input type="text" id="sq" placeholder="Поиск" aria-label="Поиск по названию, актёрам, режиссёру"><button class="btn sm">Найти</button></form>
 </header>
 <div class="layout"><main id="main"></main><aside id="side"></aside></div>
@@ -83,7 +93,7 @@ const nl=s=>esc(s).replace(/\n/g,'<br>'),safe=u=>/^https?:\/\//i.test(u||'')?u:'
 const fmt=t=>{t=isFinite(t)?t:0;const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const grads=['#1f8a55,#0b2e22','#1f6f78,#0f2a31','#2a7a4b,#10392a','#3a8f6a,#12382c','#2a8a5b,#0f3a2c'],PER=10;
 const TYPES={film:'Фильм',serial:'Сериал',cartoon:'Мультфильм',anime:'Аниме'};
-let films=[],S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
+let films=[],cast=[],S={},v=null,a=null,cur=null,srcObj=null,track='orig',seeking=false;
 const info=f=>{const d=f.release?new Date(f.release+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';return f.upcoming?(d?'Выход '+d:'Скоро на экранах'):f.year};
 const poster=f=>f.poster?`<img src="${esc(f.poster)}" alt="Постер: ${esc(f.title)}" loading="lazy">`:`<div class="ph" style="background:linear-gradient(160deg,${grads[parseInt(f.id.slice(0,2),16)%5]})">${esc(f.title)}</div>`;
 
@@ -100,7 +110,8 @@ const prep=f=>({episodes:[],genres:[],trailers:[],type:'film',director:'',actors
   video:f.upcoming?null:(direct(f.video)||null),dub:f.upcoming||vkEmbed(f.dub)?null:(direct(f.dub)||null),dubVk:f.upcoming?null:vkEmbed(f.dub),poster:direct(f.poster)||null,episodes:f.upcoming?[]:(f.episodes||[]).filter(e=>e&&e.video).map(prepEp),trailers:(f.trailers||[]).filter(t=>t&&t.url).map(t=>({...t,url:direct(t.url)}))});
 async function boot(){
   const get=(u,d)=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():d).catch(()=>d);
-  [films,S]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{})]);
+  [films,S,cast]=await Promise.all([get('data/films.json',[]),get('data/settings.json',{}),get('data/actors.json',[])]);
+  cast=(Array.isArray(cast)?cast:[]).map(a=>({films:[],aliases:'',...a,id:String(a.id||''),photo:direct(a.photo)||null}));
   films=(Array.isArray(films)?films:[]).map(prep).sort((a,b)=>(b.created||0)-(a.created||0));
   const L=[['Telegram',S.telegram],['ВКонтакте',S.vk],['YouTube',S.youtube]].filter(x=>safe(x[1]));
   $('foot').innerHTML=((L.length||safe(S.donate))?'<div class="soc">'+L.map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join('')+(safe(S.donate)?`<a class="btn rec sm" href="${esc(S.donate)}" target="_blank" rel="noopener">Поддержать студию</a>`:'')+'</div>':'')+
@@ -118,6 +129,9 @@ function route(){
   let m=path.match(/^\/film\/(\w+)/);
   if(m){const f=films.find(x=>x.id===m[1]);if(f)return filmPage(f);$('main').innerHTML='<div class="none">Фильм не найден.</div>';return side()}
   m=path.match(/^\/p\/(\w+)/);if(m)return page(m[1]);
+  m=path.match(/^\/actor\/(\w+)/);
+  if(m){const a=cast.find(x=>x.id===m[1]);if(a)return actorPage(a);$('main').innerHTML='<div class="none">Актёр не найден.</div>';$('side').innerHTML='';return}
+  if(path==='/actors')return actorsList(q);
   list(path,q);scrollTo(0,0);
 }
 const card=f=>`<article class="item"><a class="pic" href="#/film/${f.id}">${poster(f)}${f.upcoming?'<span class="tag">Скоро</span>':''}</a><div class="body"><h3><a href="#/film/${f.id}">${esc(f.title)}</a></h3>`+
@@ -175,10 +189,36 @@ const CD_ID='e797e32a86';
 const isDoomsday=f=>f.id===CD_ID||/судный\s+день|doomsday/i.test(f.title||'');
 const cdHtml=f=>isDoomsday(f)&&f.upcoming&&f.release&&!isNaN(new Date(f.release+'T00:00:00'))?`<div class="cd" id="cd" role="timer" aria-label="Время до премьеры"><div class="cdt">Doomsday is coming</div><div class="cdg">
   <div><b id="cdM">00</b><span id="cdMl"></span></div><i>:</i><div><b id="cdD">00</b><span id="cdDl"></span></div><i>:</i><div><b id="cdH">00</b><span id="cdHl"></span></div><i>:</i><div><b id="cdI">00</b><span id="cdIl"></span></div><i>:</i><div><b id="cdS">00</b><span id="cdSl"></span></div></div><p class="cdn">А пока посмотрите <a href="#/doom">подготовку к Судному Дню</a></p></div>`:'';
+const PA=24,norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim(),shortTitle=t=>String(t||'').replace(/\s*\(.*$/,'');
+const photo=a=>a.photo?`<img src="${esc(a.photo)}" alt="Фото: ${esc(a.name)}" loading="lazy">`:`<div class="ph" style="background:linear-gradient(160deg,${grads[(parseInt(a.id.slice(0,2),16)||0)%5]})">${esc(a.name)}</div>`;
+// «Актёры» на странице фильма: имена из списка в админке + актёры, у которых этот фильм указан в фильмографии. Если у актёра есть страница, имя становится ссылкой.
+function castRow(f){
+  const byName=new Map();cast.forEach(a=>[a.name,...String(a.aliases||'').split(',')].map(norm).filter(Boolean).forEach(k=>{if(!byName.has(k))byName.set(k,a)}));
+  const used=new Set(),out=[];
+  String(f.actors||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(n=>{const a=byName.get(norm(n));if(a){used.add(a.id);out.push(`<a href="#/actor/${a.id}">${esc(n)}</a>`)}else out.push(esc(n))});
+  cast.forEach(a=>{if(!used.has(a.id)&&(a.films||[]).some(x=>x.filmId===f.id)){used.add(a.id);out.push(`<a href="#/actor/${a.id}">${esc(a.name)}</a>`)}});
+  return out.length?`<dt>Актёры</dt><dd>${out.join(', ')}</dd>`:'';
+}
+const acard=a=>`<a class="ac" href="#/actor/${a.id}"><span class="pic">${photo(a)}</span><b>${esc(a.name)}</b>${(a.films||[]).length?`<small>Фильмов: ${a.films.length}</small>`:''}</a>`;
+function actorsList(q){
+  const r=[...cast].sort((x,y)=>x.name.localeCompare(y.name,'ru')),p=Math.max(1,+q.get('page')||1),n=Math.ceil(r.length/PA)||1;
+  document.title='Актёры — RE:Voice Studio';
+  $('main').innerHTML='<h1>Актёры</h1>'+(r.length?`<div class="agrid">${r.slice((p-1)*PA,p*PA).map(acard).join('')}</div>`:'<div class="none">Актёров пока нет.</div>')+pager('/actors',q,p,n);
+  $('side').innerHTML='';scrollTo(0,0);
+}
+function actorPage(a){
+  const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
+  const fl=(a.films||[]).map(x=>{const f=x.filmId&&films.find(z=>z.id===x.filmId),t=x.title||(f?shortTitle(f.title):'');if(!t)return '';
+    return `<li class="fl">${f?`<a class="fth" href="#/film/${esc(f.id)}">${poster(f)}</a>`:'<span class="fth"></span>'}<div><b>${f?`<a href="#/film/${esc(f.id)}">${esc(t)}</a>`:esc(t)}</b>${x.role?`<small>${esc(x.role)}</small>`:''}</div></li>`}).join('');
+  $('main').innerHTML=`<a class="back" href="#/actors">← Все актёры</a><div class="aprof"><div class="pic">${photo(a)}</div><div><h1>${esc(a.name)}</h1>${a.nameEn?`<p class="en">${esc(a.nameEn)}</p>`:''}
+    <dl class="facts">${row('Дата рождения',a.born)}${row('Страна',a.country)}</dl>${a.bio?`<p class="descr">${nl(a.bio)}</p>`:''}</div></div>
+    ${fl?`<h2 class="sub">Фильмография</h2><ul class="fls">${fl}</ul>`:''}`;
+  document.title=a.name+' — RE:Voice Studio';$('side').innerHTML='';scrollTo(0,0);
+}
 function filmPage(f){
   const row=(k,val)=>val?`<dt>${k}</dt><dd>${esc(val)}</dd>`:'';
   $('main').innerHTML=`<a class="back" href="#/">← К каталогу</a><h1>${esc(f.title)}</h1>${cdHtml(f)}${playerHtml}<div class="src" id="src"></div>
-    <dl class="facts">${row('Тип',TYPES[f.type])}${row(f.upcoming?'Выход':'Год',info(f))}${row('Страна',f.country)}${row('Жанр',f.genres.join(' / '))}${row('Режиссёр',f.director)}${row('Актёры',f.actors)}${row('Оценка',f.rating?f.rating+' из 100':'')}</dl>
+    <dl class="facts">${row('Тип',TYPES[f.type])}${row(f.upcoming?'Выход':'Год',info(f))}${row('Страна',f.country)}${row('Жанр',f.genres.join(' / '))}${row('Режиссёр',f.director)}${castRow(f)}${row('Оценка',f.rating?f.rating+' из 100':'')}</dl>
     ${f.desc?`<p class="descr">${nl(f.desc)}</p>`:''}`;
   document.title=f.title+' — RE:Voice Studio';side();mount(f);startCd(f);scrollTo(0,0);
 }
