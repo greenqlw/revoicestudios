@@ -365,6 +365,9 @@ function doomInit(){
 
   /* ---- звук (Web Audio, без файлов). Браузер разрешает звук только после клика, поэтому есть кнопка ---- */
   const snd=(()=>{
+    /* СВОЁ АУДИО: audio/doom.mp3. zero = секунда в файле, когда отсчёт доходит до нуля (отсчёт начинается с 2.02 с и идёт 10 с => 12.02).
+       Файл стартует так, чтобы эта секунда совпала с 00:00:00. Пока файл загружен, синтезированные звуки выключены. */
+    const A={url:'audio/doom.mp3',zero:12.02};
     let c=null,m=null,nbuf=null,dr=null;
     const st={get:()=>{try{return localStorage.getItem('doomSound')}catch(e){return null}},set:v=>{try{localStorage.setItem('doomSound',v)}catch(e){}}};
     const o={on:st.get()==='1'};
@@ -372,13 +375,19 @@ function doomInit(){
       if(c.state==='suspended')c.resume()}catch(e){return null}return c};
     const ok=()=>o.on&&c&&c.state==='running';
     const nb=()=>{if(!nbuf){nbuf=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return nbuf};
-    const burst=(dur,type,f,q,g,t0)=>{if(!ok())return;const t=c.currentTime+(t0||0),s=c.createBufferSource(),fl=c.createBiquadFilter(),ga=c.createGain();s.buffer=nb();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+    const burst=(dur,type,f,q,g,t0)=>{if(!ok()||o.buf)return;const t=c.currentTime+(t0||0),s=c.createBufferSource(),fl=c.createBiquadFilter(),ga=c.createGain();s.buffer=nb();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
       ga.gain.setValueAtTime(g,t);ga.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(ga);ga.connect(m);s.start(t,Math.random()*.5,dur+.05)};
-    const tone=(type,f1,f2,dur,g,t0)=>{if(!ok())return;const t=c.currentTime+(t0||0),x=c.createOscillator(),ga=c.createGain();x.type=type;x.frequency.setValueAtTime(f1,t);if(f2!==f1)x.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const tone=(type,f1,f2,dur,g,t0)=>{if(!ok()||o.buf)return;const t=c.currentTime+(t0||0),x=c.createOscillator(),ga=c.createGain();x.type=type;x.frequency.setValueAtTime(f1,t);if(f2!==f1)x.frequency.exponentialRampToValueAtTime(f2,t+dur);
       ga.gain.setValueAtTime(.0001,t);ga.gain.linearRampToValueAtTime(g,t+.012);ga.gain.exponentialRampToValueAtTime(.0001,t+dur);x.connect(ga);ga.connect(m);x.start(t);x.stop(t+dur+.05)};
-    o.unlock=()=>{if(o.on)ctx()};
-    o.toggle=()=>{if(o.on){o.on=false;st.set('0');o.stopDrone()}else{o.on=true;st.set('1');ctx();setTimeout(()=>tone('sine',440,660,.18,.2),80)}};
-    o.level=lv=>{if(!ok())return;const t=c.currentTime;
+    o.prep=()=>{if(!c||o.buf||o.loading)return;o.loading=true;
+      fetch(A.url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>c.decodeAudioData(b,y,n))).then(b=>{o.buf=b;o.go()}).catch(()=>{o.loading=false})};
+    o.arm=t=>{o.t=t};
+    o.go=()=>{if(!ok()||!o.buf||o.src||!o.t)return;const until=o.t-Date.now()-A.zero*1000;if(until>60000)return;
+      const off=until>0?0:-until/1000;if(off>=o.buf.duration-.05)return;
+      const s=c.createBufferSource(),g=c.createGain();s.buffer=o.buf;g.gain.value=1;s.connect(g);g.connect(m);s.start(c.currentTime+Math.max(0,until/1000),off);o.src=s;s.onended=()=>{o.done=true}};
+    o.unlock=()=>{if(o.on){ctx();o.prep()}};
+    o.toggle=()=>{if(o.on){o.on=false;st.set('0');o.stopDrone();if(o.src){try{o.src.stop()}catch(e){}o.src=null}}else{o.on=true;st.set('1');ctx();o.prep();o.go();setTimeout(()=>tone('sine',440,660,.18,.2),80)}};
+    o.level=lv=>{if(!ok()||o.buf)return;const t=c.currentTime;
       if(!dr){const a=c.createOscillator(),b=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();a.type=b.type='sawtooth';a.frequency.value=48;b.frequency.value=49.5;lp.type='lowpass';lp.frequency.value=200;g.gain.value=.0001;
         a.connect(lp);b.connect(lp);lp.connect(g);g.connect(m);a.start();b.start();dr={a,b,lp,g}}
       dr.a.frequency.linearRampToValueAtTime(48+lv*7,t+.15);dr.b.frequency.linearRampToValueAtTime(49.5+lv*7.2,t+.15);dr.lp.frequency.linearRampToValueAtTime(180+lv*140,t+.15);dr.g.gain.linearRampToValueAtTime(.03+lv*.017,t+.15)};
@@ -421,9 +430,10 @@ function doomInit(){
     setTimeout(()=>typeIn(tt,'Doom has arrived',80,()=>{ds.classList.add('show')}),RM?200:650);
     setTimeout(turnOn,RM?2600:3900);
   };
-  let lastSec=0;
+  let lastSec=0;snd.arm(t);
   const tick=()=>{const l=t-Date.now();
     if(l>0&&(l<=1800000||tp!==null))sbtn.hidden=false;
+    if(l<=72020)snd.go();
     if(l<=0){clearInterval(iv);
       if(phase===1||l>-3000)finale();else{stopGlitch();doomApply(f);route()}
       return}
