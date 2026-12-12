@@ -75,7 +75,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
       <div style="display:flex;gap:10px"><button class="btn rec" id="save">Сохранить</button><button class="btn" type="button" id="cancel" hidden>Отмена</button></div>
     </form>
   </div>
-  <div class="box"><h2 class="t">Каталог</h2><div id="list"></div></div>
+  <div class="box"><h2 class="t">Каталог</h2><p class="hint" style="margin:-8px 0 12px">Порядок здесь такой же, как у посетителей сайта. Меняйте стрелками ↑ ↓ (или «В начало»), затем нажмите «Сохранить порядок».</p><div id="list"></div><div id="ordbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px" hidden><button class="btn rec" id="ordsave" type="button">Сохранить порядок</button><button class="btn" id="ordcancel" type="button">Отмена</button><span class="hint" id="ordmsg"></span></div></div>
   <div class="box">
     <h2 class="t" id="a_ftitle">Добавить актёра</h2>
     <form class="f" id="aform">
@@ -129,6 +129,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
 const $=i=>document.getElementById(i);let films=[],cast=[],dpage={},editId=null,newId=null,aEditId=null,aNewId=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TXT=['title','desc','director','year','actors','type','country','rating','genres','release','poster','video','dub'],CHK=['ours','featured','doom'],SK=['about','team','contacts','email','telegram','vk','youtube','donate'];
+const byOrder=(a,b)=>{const x=Number.isFinite(a.order),y=Number.isFinite(b.order);return x&&y?a.order-b.order:x?1:y?-1:(b.created||0)-(a.created||0)};let orderDirty=false;
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
 let cfg=null;try{cfg=JSON.parse(localStorage.getItem('rvcfg')||'null')}catch(e){}
 
@@ -173,16 +174,27 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';
 $('out').onclick=logout;
 
 /* --- каталог --- */
-async function load(){films=(await readJson('data/films.json',[])).data;films.sort((a,b)=>(b.created||0)-(a.created||0));cast=(await readJson('data/actors.json',[])).data;dpage=(await readJson('data/doom.json',{})).data||{};list();listA();fillD()}
+async function load(){films=(await readJson('data/films.json',[])).data;films.sort(byOrder);cast=(await readJson('data/actors.json',[])).data;dpage=(await readJson('data/doom.json',{})).data||{};list();listA();fillD()}
 function list(){
   $('list').innerHTML=films.length?films.map(f=>`<div class="item">${f.poster?`<img src="${esc(f.poster)}" alt="">`:'<div class="ph"></div>'}
     <div class="grow"><b>${esc(f.title)}</b><br><small>${f.upcoming?'Скоро':'Вышел'} · трейлеров: ${(f.trailers||[]).length}${f.dub?' · есть дубляж':''}${f.featured?' · рекомендуем':''}</small></div>
-    <button class="btn sm" data-e="${esc(f.id)}">Изменить</button><button class="btn sm" data-d="${esc(f.id)}">Удалить</button></div>`).join(''):'<p class="hint">Фильмов пока нет.</p>';
+    <button class="btn sm" data-top="${esc(f.id)}" title="В начало" aria-label="В начало">⤒</button><button class="btn sm" data-up="${esc(f.id)}" aria-label="Выше">↑</button><button class="btn sm" data-dn="${esc(f.id)}" aria-label="Ниже">↓</button><button class="btn sm" data-e="${esc(f.id)}">Изменить</button><button class="btn sm" data-d="${esc(f.id)}">Удалить</button></div>`).join(''):'<p class="hint">Фильмов пока нет.</p>';
   document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(films.find(f=>f.id===b.dataset.e)));
+  const mv=(id,to)=>{const i=films.findIndex(f=>f.id===id);if(i<0)return;const j=to==='top'?0:i+to;if(j<0||j>=films.length||j===i)return;const [x]=films.splice(i,1);films.splice(j,0,x);orderDirty=true;list()};
+  document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>mv(b.dataset.top,'top'));
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(b.dataset.up,-1));
+  document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(b.dataset.dn,1));
+  $('ordbar').hidden=!orderDirty;
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const f=films.find(x=>x.id===b.dataset.d);
     if(!confirm('Удалить «'+f.title+'» из каталога?'))return;b.disabled=true;
-    try{films=await mutate('data/films.json',[],a=>a.filter(x=>x.id!==f.id),'Удалить: '+f.title);if(/^posters\//.test(f.poster||''))dropFile(f.poster);list()}catch(x){alert(x.message);b.disabled=false}});
+    try{films=await mutate('data/films.json',[],a=>a.filter(x=>x.id!==f.id),'Удалить: '+f.title);films.sort(byOrder);orderDirty=false;if(/^posters\//.test(f.poster||''))dropFile(f.poster);list()}catch(x){alert(x.message);b.disabled=false}});
 }
+$('ordsave').onclick=async()=>{const ids=films.map(f=>f.id),m=$('ordmsg'),b=$('ordsave');b.disabled=true;m.textContent='Сохраняю…';
+  try{const out=await mutate('data/films.json',[],a=>{const pos=new Map(ids.map((id,i)=>[id,i]));let n=ids.length;
+      a.forEach(f=>{f.order=pos.has(f.id)?pos.get(f.id):n++});return a},'Изменить порядок фильмов');
+    films=out;films.sort(byOrder);orderDirty=false;list();m.textContent='';$('ordbar').hidden=true;alert('Порядок сохранён. На сайте он появится через 1–2 минуты.')}
+  catch(x){m.textContent=x.message}b.disabled=false};
+$('ordcancel').onclick=async()=>{try{films=(await readJson('data/films.json',[])).data;films.sort(byOrder);orderDirty=false;list()}catch(x){$('ordmsg').textContent=x.message}};
 function toggleUp(){const u=$('upc').checked,s=$('type').value==='serial';$('lrel').hidden=!u;$('lvid').hidden=u||s;$('ldub').hidden=u||s;$('leps').hidden=u||!s}
 $('upc').onchange=toggleUp;$('type').onchange=()=>{toggleUp();if($('type').value==='serial'&&!$('erows').children.length)addEp({season:1})};
 function seasonBlock(n){
@@ -225,7 +237,7 @@ $('form').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
       country:v('country').slice(0,60),rating:Math.max(0,Math.min(100,parseInt(v('rating'))||0)),featured:$('featured').checked,ours:$('ours').checked,doom:$('doom').checked,
       poster:poster||null,video:ser?null:(v('video')||null),dub:ser?null:(v('dub')||null),episodes,trailers};
     films=await mutate('data/films.json',[],a=>{const i=a.findIndex(x=>x.id===id);if(i<0)a.push({id,...t,created:Date.now()});else a[i]={...a[i],...t};return a},(editId?'Изменить: ':'Добавить: ')+t.title);
-    films.sort((a,b)=>(b.created||0)-(a.created||0));list();reset();$('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
+    films.sort(byOrder);orderDirty=false;list();reset();$('err').innerHTML='<span class="ok">Сохранено. На сайте изменения появятся через 1–2 минуты (GitHub Pages пересобирает сайт).</span>'}
   catch(x){$('err').textContent=x.message}
   $('save').disabled=false};
 async function loadSettings(){const s=(await readJson('data/settings.json',{})).data;SK.forEach(k=>$('s_'+k).value=s[k]||'')}
