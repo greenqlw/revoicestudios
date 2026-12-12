@@ -123,7 +123,7 @@ async function boot(){
   cast=(Array.isArray(cast)?cast:[]).map(a=>({films:[],aliases:'',...a,id:String(a.id||''),photo:direct(a.photo)||null}));
   dpage={title:'',text:'',characters:[],...(dpage&&typeof dpage==='object'&&!Array.isArray(dpage)?dpage:{})};dpage.bg=direct(dpage.bg)||null;
   dpage.characters=(Array.isArray(dpage.characters)?dpage.characters:[]).map(c=>({...c,id:String(c.id||''),name:c.name||'',photo:direct(c.photo)||null}));
-  films=(Array.isArray(films)?films:[]).map(prep).sort((a,b)=>(b.created||0)-(a.created||0));
+  films=(Array.isArray(films)?films:[]).map(prep).sort((a,b)=>{const x=Number.isFinite(a.order),y=Number.isFinite(b.order);return x&&y?a.order-b.order:x?1:y?-1:(b.created||0)-(a.created||0)});
   const L=[['Telegram',S.telegram],['ВКонтакте',S.vk],['YouTube',S.youtube]].filter(x=>safe(x[1]));
   $('foot').innerHTML=((L.length||safe(S.donate))?'<div class="soc">'+L.map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join('')+(safe(S.donate)?`<a class="btn rec sm" href="${esc(S.donate)}" target="_blank" rel="noopener">Поддержать студию</a>`:'')+'</div>':'')+
     `<p>© ${new Date().getFullYear()} RE:Voice Studio</p><p><a href="admin.html">Вход для студии</a></p>`;
