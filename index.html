@@ -113,6 +113,7 @@ html.doom-on nav.main a.hl{background:#1f8a55;box-shadow:0 0 16px rgba(39,196,11
 html.doom-on .bars i{box-shadow:0 0 8px var(--rec);animation:bar 1.2s ease-in-out infinite alternate}
 html.doom-on .bars i:nth-child(2){animation-delay:-.3s}html.doom-on .bars i:nth-child(3){animation-delay:-.6s}html.doom-on .bars i:nth-child(4){animation-delay:-.15s}
 html.doom-on .item:hover,html.doom-on .box:hover{border-color:var(--rec);box-shadow:0 0 18px rgba(39,196,111,.18)}
+.doomsnd{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);z-index:9992;font:600 13px var(--body);color:#d4f1e3;background:rgba(0,0,0,.75);border:1.5px solid #1f8a55;border-radius:99px;padding:8px 16px;cursor:pointer}.doomsnd:hover{background:#0f1a14}.doomsnd[aria-pressed=true]{border-color:#2bd37c;box-shadow:0 0 14px rgba(43,211,124,.4)}
 .doomtop{display:block;text-align:center;text-decoration:none;color:#d4f1e3;font:500 14px/1.3 var(--body);padding:9px 14px;background:linear-gradient(90deg,#06180f,#14573a,#06180f);border-bottom:1px solid #1f8a55;box-shadow:0 2px 18px rgba(39,196,111,.3)}
 .doomtop b{font:700 13px var(--head);color:#2bd37c;letter-spacing:.04em;margin-right:6px}.doomtop:hover{color:#fff}
 @media(prefers-reduced-motion:reduce){html[data-glitch] .wrap,#doomfx::before,html.doom-on .bars i,.wrap.dboot,#doomscan.go{animation:none}}
@@ -358,29 +359,59 @@ function doomInit(){
   if(isNaN(t))return;
   if(t<=Date.now()){doomApply(f);return}
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,H=document.documentElement;
-  document.body.insertAdjacentHTML('beforeend','<div id="doomfx" aria-hidden="true"></div><div id="doomnum" aria-hidden="true"></div><div id="doomscan"></div><div id="doomfin" role="status"><div><div class="dft" id="dft"></div><div class="dfs" id="dfs">Судный День наступил</div></div></div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="doomfx" aria-hidden="true"></div><div id="doomnum" aria-hidden="true"></div><button type="button" class="doomsnd" id="doomsnd" hidden aria-pressed="false"></button><div id="doomscan"></div><div id="doomfin" role="status"><div><div class="dft" id="dft"></div><div class="dfs" id="dfs">Судный День наступил</div></div></div>');
   let phase=0,gi=0,iv=0;const orig=new Map(),gone=[];
   const rnd=n=>Math.random()*n|0;
+
+  /* ---- звук (Web Audio, без файлов). Браузер разрешает звук только после клика, поэтому есть кнопка ---- */
+  const snd=(()=>{
+    let c=null,m=null,nbuf=null,dr=null;
+    const st={get:()=>{try{return localStorage.getItem('doomSound')}catch(e){return null}},set:v=>{try{localStorage.setItem('doomSound',v)}catch(e){}}};
+    const o={on:st.get()==='1'};
+    const ctx=()=>{try{if(!c){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;c=new A();const k=c.createDynamicsCompressor();m=c.createGain();m.gain.value=.65;m.connect(k);k.connect(c.destination)}
+      if(c.state==='suspended')c.resume()}catch(e){return null}return c};
+    const ok=()=>o.on&&c&&c.state==='running';
+    const nb=()=>{if(!nbuf){nbuf=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return nbuf};
+    const burst=(dur,type,f,q,g,t0)=>{if(!ok())return;const t=c.currentTime+(t0||0),s=c.createBufferSource(),fl=c.createBiquadFilter(),ga=c.createGain();s.buffer=nb();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+      ga.gain.setValueAtTime(g,t);ga.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(ga);ga.connect(m);s.start(t,Math.random()*.5,dur+.05)};
+    const tone=(type,f1,f2,dur,g,t0)=>{if(!ok())return;const t=c.currentTime+(t0||0),x=c.createOscillator(),ga=c.createGain();x.type=type;x.frequency.setValueAtTime(f1,t);if(f2!==f1)x.frequency.exponentialRampToValueAtTime(f2,t+dur);
+      ga.gain.setValueAtTime(.0001,t);ga.gain.linearRampToValueAtTime(g,t+.012);ga.gain.exponentialRampToValueAtTime(.0001,t+dur);x.connect(ga);ga.connect(m);x.start(t);x.stop(t+dur+.05)};
+    o.unlock=()=>{if(o.on)ctx()};
+    o.toggle=()=>{if(o.on){o.on=false;st.set('0');o.stopDrone()}else{o.on=true;st.set('1');ctx();setTimeout(()=>tone('sine',440,660,.18,.2),80)}};
+    o.level=lv=>{if(!ok())return;const t=c.currentTime;
+      if(!dr){const a=c.createOscillator(),b=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();a.type=b.type='sawtooth';a.frequency.value=48;b.frequency.value=49.5;lp.type='lowpass';lp.frequency.value=200;g.gain.value=.0001;
+        a.connect(lp);b.connect(lp);lp.connect(g);g.connect(m);a.start();b.start();dr={a,b,lp,g}}
+      dr.a.frequency.linearRampToValueAtTime(48+lv*7,t+.15);dr.b.frequency.linearRampToValueAtTime(49.5+lv*7.2,t+.15);dr.lp.frequency.linearRampToValueAtTime(180+lv*140,t+.15);dr.g.gain.linearRampToValueAtTime(.03+lv*.017,t+.15)};
+    o.stopDrone=()=>{if(!dr)return;const d=dr;dr=null;try{const t=c.currentTime;d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(d.g.gain.value,t);d.g.gain.linearRampToValueAtTime(.0001,t+.12);d.a.stop(t+.2);d.b.stop(t+.2)}catch(e){}};
+    o.crackle=lv=>{burst(.03+Math.random()*.05,'bandpass',1500+Math.random()*3500,2.5,.04+lv*.02);if(lv>5)burst(.02,'highpass',4000,1,.05,.05)};
+    o.tick=lv=>{tone('sine',150+lv*14,55,.2,.3+lv*.03);burst(.03,'highpass',3000,1,.06)};
+    o.click=()=>{burst(.02,'highpass',2500,1,.16);tone('square',800+Math.random()*400,500,.035,.035)};
+    o.boom=()=>{tone('sine',95,26,1.8,.85);tone('sawtooth',58,28,1.3,.14);burst(1.2,'lowpass',420,.7,.55);burst(.25,'highpass',1800,1,.25)};
+    o.power=()=>{[110,165,220,330].forEach((f,i)=>tone('triangle',f,f,2.6,.11,i*.05));tone('sawtooth',80,1400,.9,.07)};
+    return o})();
+  const sbtn=$('doomsnd'),spaint=()=>{sbtn.textContent=snd.on?'🔊 Звук включён':'🔇 Включить звук';sbtn.setAttribute('aria-pressed',snd.on)};
+  spaint();sbtn.onclick=e=>{e.stopPropagation();snd.toggle();spaint()};
+  ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,snd.unlock,{capture:true,once:true}));
   const visible=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
   const texts=()=>{const out=[],w=document.createTreeWalker(document.querySelector('.wrap'),NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;
     return p&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION|SELECT)$/.test(p.nodeName)&&n.nodeValue.trim().length>2&&visible(p)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
     while(w.nextNode())out.push(w.currentNode);return out};
   const restore=()=>{orig.forEach((v,n)=>{n.nodeValue=v});orig.clear();while(gone.length)gone.pop().classList.remove('dgone')};
   const glitchStep=lv=>{
-    restore();if(RM)return;
+    restore();snd.crackle(lv);if(RM)return;
     const tx=texts(),k=Math.min(tx.length,1+lv),p=.25+lv*.055;
     for(let i=0;i<k;i++){const n=tx[rnd(tx.length)];if(orig.has(n))continue;const o=n.nodeValue;orig.set(n,o);
       n.nodeValue=o.replace(/\S/g,c=>Math.random()<p?(Math.random()<.45?' ':GL[rnd(GL.length)]):c)}
     const bl=[...document.querySelectorAll('.wrap .item,.wrap .box,.wrap .mini,.wrap .ac,.wrap .fl,.wrap h2,.wrap .lead,.wrap nav a,.wrap .btn,.wrap p')].filter(visible);
     for(let i=0;i<Math.ceil(lv/3)&&bl.length;i++){const e=bl[rnd(bl.length)];e.classList.add('dgone');gone.push(e)}
   };
-  const stopGlitch=()=>{clearInterval(gi);restore();H.removeAttribute('data-glitch');H.style.removeProperty('--g')};
-  const typeIn=(el,txt,ms,done)=>{let i=0;(function s(){el.textContent=txt.slice(0,i)+(i<txt.length&&!RM?GL[rnd(GL.length)]:'');if(i++<txt.length)setTimeout(s,RM?0:ms);else{el.textContent=txt;done&&done()}})()};
+  const stopGlitch=()=>{snd.stopDrone();clearInterval(gi);restore();H.removeAttribute('data-glitch');H.style.removeProperty('--g')};
+  const typeIn=(el,txt,ms,done)=>{let i=0;(function s(){el.textContent=txt.slice(0,i)+(i<txt.length&&!RM?GL[rnd(GL.length)]:'');if(i<txt.length)snd.click();if(i++<txt.length)setTimeout(s,RM?0:ms);else{el.textContent=txt;done&&done()}})()};
   const finale=()=>{
-    stopGlitch();
+    stopGlitch();snd.boom();
     const o=$('doomfin'),tt=$('dft'),ds=$('dfs');let done=false;
     const turnOn=()=>{if(done)return;done=true;
-      doomApply(f);route();
+      doomApply(f);route();snd.power();sbtn.remove();
       const w=document.querySelector('.wrap');
       if(!RM){w.classList.add('dboot');$('doomscan').classList.add('go');setTimeout(()=>{w.classList.remove('dboot');$('doomscan').classList.remove('go')},1200)}
       o.classList.add('out');setTimeout(()=>{o.className='';o.removeAttribute('style')},1100)};
@@ -390,13 +421,15 @@ function doomInit(){
     setTimeout(()=>typeIn(tt,'Doom has arrived',80,()=>{ds.classList.add('show')}),RM?200:650);
     setTimeout(turnOn,RM?2600:3900);
   };
+  let lastSec=0;
   const tick=()=>{const l=t-Date.now();
+    if(l>0&&(l<=1800000||tp!==null))sbtn.hidden=false;
     if(l<=0){clearInterval(iv);
       if(phase===1||l>-3000)finale();else{stopGlitch();doomApply(f);route()}
       return}
     if(l<=10000){const lv=10-Math.floor((l-1)/1000);
       if(!phase){phase=1;gi=setInterval(()=>glitchStep(+H.dataset.glitch||1),RM?600:200)}
-      H.dataset.glitch=lv;H.style.setProperty('--g',lv/10);$('doomnum').textContent='DOOM · '+String(Math.ceil(l/1000)).padStart(2,'0')}
+      H.dataset.glitch=lv;H.style.setProperty('--g',lv/10);snd.level(lv);const sc=Math.ceil(l/1000);if(sc!==lastSec){lastSec=sc;snd.tick(lv)}$('doomnum').textContent='DOOM · '+String(Math.ceil(l/1000)).padStart(2,'0')}
   };
   iv=setInterval(tick,100);tick();
 }
