@@ -25,7 +25,7 @@ progress{width:100%;height:10px;accent-color:var(--rec)}.login{max-width:560px;m
 </head>
 <body>
 <div class="wrap">
-<header class="top"><a class="logo" href="index.html"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>RE:Voice Studio</a><nav><a href="index.html">На сайт</a><button class="btn sm" id="out" hidden>Выйти</button></nav></header>
+<header class="top"><a class="logo" href="index.html"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>RE:Voice Studio</a><nav><a href="index.html">На сайт</a><span id="whoRepo" class="hint" style="margin-right:10px"></span><button class="btn sm" id="out" hidden>Выйти</button></nav></header>
 <div class="box login" id="login" hidden>
   <h2 class="t">Вход для студии</h2>
   <ol>
@@ -131,7 +131,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const TXT=['title','desc','director','year','actors','type','country','rating','genres','release','poster','video','dub'],CHK=['ours','featured','doom'],SK=['about','team','contacts','email','telegram','vk','youtube','donate'];
 const byOrder=(a,b)=>{const x=Number.isFinite(a.order),y=Number.isFinite(b.order);return x&&y?a.order-b.order:x?1:y?-1:(b.created||0)-(a.created||0)};let orderDirty=false;
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
-let cfg=null;try{cfg=JSON.parse(localStorage.getItem('rvcfg')||'null')}catch(e){}
+let cfg=null;try{cfg=JSON.parse(localStorage.getItem('rvcfg_revoicestudios')||'null')}catch(e){}
 
 /* --- работа с GitHub API --- */
 const enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
@@ -158,8 +158,8 @@ async function uploadPoster(file,id){
 async function dropFile(path){try{const j=await gh(q(path)+'?ref='+encodeURIComponent(cfg.branch));await gh(q(path),{method:'DELETE',body:JSON.stringify({message:'Удалить '+path,sha:j.sha,branch:cfg.branch})})}catch(e){}}
 
 /* --- вход --- */
-function show(ok){$('login').hidden=ok;$('panel').hidden=!ok;$('out').hidden=!ok}
-function logout(){cfg=null;try{localStorage.removeItem('rvcfg')}catch(e){}show(false)}
+function show(ok){$('whoRepo').textContent=(ok&&cfg)?'Сохраняю в: '+cfg.repo:'';$('login').hidden=ok;$('panel').hidden=!ok;$('out').hidden=!ok}
+function logout(){cfg=null;try{localStorage.removeItem('rvcfg_revoicestudios')}catch(e){}show(false)}
 function guessRepo(){const h=location.hostname,p=location.pathname.split('/').filter(Boolean);
   if(!h.endsWith('.github.io'))return '';const o=h.split('.')[0];return o+'/'+((p[0]&&!/\.html?$/.test(p[0]))?p[0]:h)}
 async function start(){
@@ -169,7 +169,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';
   const repo=$('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');
   cfg={repo,token:$('pw').value.trim(),branch:'main'};
   try{const r=await gh('');if(!r.permissions||!r.permissions.push)throw new Error('У токена нет права записи (Contents: Read and write)');
-    cfg.branch=r.default_branch;localStorage.setItem('rvcfg',JSON.stringify(cfg));$('pw').value='';await load();await loadSettings();show(true)}
+    cfg.branch=r.default_branch;localStorage.setItem('rvcfg_revoicestudios',JSON.stringify(cfg));$('pw').value='';await load();await loadSettings();show(true)}
   catch(x){$('lerr').textContent=x.status===404?'Репозиторий не найден или токен не имеет к нему доступа':x.message;cfg=null}};
 $('out').onclick=logout;
 
